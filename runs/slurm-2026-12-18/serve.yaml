@@ -1,0 +1,9 @@
+executor: slurm
+state_dir: /nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/state
+queue: auto
+app: fakeapp
+slurm:
+  partition: hx
+  time: "00:15:00"
+  mem: 2G
+  cpus_per_task: 2

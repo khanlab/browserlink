@@ -16,6 +16,7 @@ A run's record holds what the executor needs to find its process again
 from __future__ import annotations
 
 import subprocess
+import threading
 import time
 from pathlib import Path
 
@@ -106,6 +107,7 @@ class SlurmExecutor:
         self.options = dict(options or {})
         self.poll = poll
         self._run = run or self._subprocess_run
+        self._wake: dict[str, threading.Event] = {}  # job -> poll again now
 
     @staticmethod
     def _subprocess_run(argv, env=None):
@@ -164,11 +166,16 @@ class SlurmExecutor:
         if not job.isdigit():
             raise SlurmError(f"sbatch said {out.strip()!r}, not a job id")
         rec = {"slurm_job": job, "sbatch": cmd}
+        self._wake[job] = wake = threading.Event()
 
         def wait():
-            while self.alive(rec):
-                time.sleep(self.poll)
-            return self.exit_status(rec)
+            try:
+                while self.alive(rec):
+                    wake.wait(self.poll)
+                    wake.clear()
+                return self.exit_status(rec)
+            finally:
+                self._wake.pop(job, None)
 
         return Started(rec, wait)
 
@@ -217,10 +224,24 @@ class SlurmExecutor:
             # SIGTERM to the batch script and its steps, so the workflow can
             # cancel the jobs it submitted itself
             self._run(["scancel", "--full", "--signal=TERM", rec["slurm_job"]])
+            self._poke(rec["slurm_job"])
+
+    def _poke(self, job: str) -> None:
+        """Check the job again soon (it was just signalled)."""
+        ev = self._wake.get(job)
+        if ev is not None:
+
+            def later():
+                for _ in range(10):
+                    time.sleep(1.0)
+                    ev.set()
+
+            threading.Thread(target=later, daemon=True).start()
 
     def kill(self, rec: dict) -> None:
         if rec.get("slurm_job"):
             self._run(["scancel", rec["slurm_job"]])
+            self._poke(rec["slurm_job"])
 
 
 def from_config(cfg: dict):

@@ -1,0 +1,62 @@
+browserlink serve --adapter snakemake: listening on /run/user/1041934180/browserlink/fakeapp.sock (a Unix socket only you can open)
+Connection details in /home/UWO/akhan488/.local/state/browserlink/helpers/fakeapp.json
+Files: all you can read
+Allowed sites: https://www.khanlab.ca, http://localhost:5173, http://localhost:4173
+Runs: 1 at a time (slurm); records in /nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/state/runs
+  queue: runs start as soon as they are queued
+  app: fakeapp INPUT OUTPUT LEVEL --cores all [args]
+  logger plugin from /nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/state/snakemake-plugin/3918503c62670f3f
+
+From your computer, run
+  browserlink connect rri-cbs-slurm
+to open a tunnel and get the link. Or tunnel by hand:
+  ssh -N -L 8765:/run/user/1041934180/browserlink/fakeapp.sock rri-cbs-slurm
+and open (it holds this session's token; don't share it):
+  http://localhost:5173/runs.html#helper=127.0.0.1:8765&token=<redacted>
+
+Stop with Ctrl+C.
+2026-12-18 09:05:57,057 INFO run r-20261218-090556-a3d4 started ({'slurm_job': '363655', 'sbatch': ['sbatch', '--parsable', '--job-name=browserlink-r-20261218-090556-a3d4', '--output=/nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/state/runs/r-20261218-090556-a3d4/output.log', '--chdir=/nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/state/runs/r-20261218-090556-a3d4', '--export=ALL', '--partition=hx', '--time=00:15:00', '--mem=2G', '--cpus-per-task=2', '/nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/state/runs/r-20261218-090556-a3d4/job.sh']})
+2026-12-18 09:06:42,280 INFO run r-20261218-090556-a3d4 done
+browserlink serve --adapter snakemake --app fakeapp: stopped
+browserlink serve --adapter snakemake: listening on /run/user/1041934180/browserlink/fakeapp.sock (a Unix socket only you can open)
+Connection details in /home/UWO/akhan488/.local/state/browserlink/helpers/fakeapp.json
+Files: all you can read
+Allowed sites: https://www.khanlab.ca, http://localhost:5173, http://localhost:4173
+Runs: 1 at a time (slurm); records in /nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/state/runs
+  queue: runs start as soon as they are queued
+  app: fakeapp INPUT OUTPUT LEVEL --cores all [args]
+  logger plugin from /nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/state/snakemake-plugin/3918503c62670f3f
+
+From your computer, run
+  browserlink connect rri-cbs-slurm
+to open a tunnel and get the link. Or tunnel by hand:
+  ssh -N -L 8765:/run/user/1041934180/browserlink/fakeapp.sock rri-cbs-slurm
+and open (it holds this session's token; don't share it):
+  http://localhost:5173/runs.html#helper=127.0.0.1:8765&token=<redacted>
+
+Stop with Ctrl+C.
+2026-12-18 09:07:12,159 INFO run r-20261218-090712-b273 started ({'slurm_job': '363656', 'sbatch': ['sbatch', '--parsable', '--job-name=browserlink-r-20261218-090712-b273', '--output=/nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/state/runs/r-20261218-090712-b273/output.log', '--chdir=/nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/state/runs/r-20261218-090712-b273', '--export=ALL', '--partition=hx', '--time=00:15:00', '--mem=2G', '--cpus-per-task=2', '/nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/state/runs/r-20261218-090712-b273/job.sh']})
+browserlink serve --adapter snakemake --app fakeapp: stopping 1 run(s)...
+browserlink serve --adapter snakemake --app fakeapp: stopped
+browserlink serve --adapter snakemake: listening on /run/user/1041934180/browserlink/fakeapp.sock (a Unix socket only you can open)
+Connection details in /home/UWO/akhan488/.local/state/browserlink/helpers/fakeapp.json
+Files: all you can read
+Allowed sites: https://www.khanlab.ca, http://localhost:5173, http://localhost:4173
+Runs: 1 at a time (slurm); records in /nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/state/runs
+  queue: runs start as soon as they are queued
+  app: fakeapp INPUT OUTPUT LEVEL --cores all [args]
+  logger plugin from /nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/state/snakemake-plugin/3918503c62670f3f
+  from before: 0 queued again, 1 still running, 0 interrupted
+
+From your computer, run
+  browserlink connect rri-cbs-slurm
+to open a tunnel and get the link. Or tunnel by hand:
+  ssh -N -L 8765:/run/user/1041934180/browserlink/fakeapp.sock rri-cbs-slurm
+and open (it holds this session's token; don't share it):
+  http://localhost:5173/runs.html#helper=127.0.0.1:8765&token=<redacted>
+
+Stop with Ctrl+C.
+2026-12-18 09:09:20,917 INFO run r-20261218-090712-b273 done
+2026-12-18 09:09:28,800 INFO run r-20261218-090928-c15c started ({'slurm_job': '363657', 'sbatch': ['sbatch', '--parsable', '--job-name=browserlink-r-20261218-090928-c15c', '--output=/nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/state/runs/r-20261218-090928-c15c/output.log', '--chdir=/nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/state/runs/r-20261218-090928-c15c', '--export=ALL', '--partition=hx', '--time=00:15:00', '--mem=2G', '--cpus-per-task=2', '/nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/state/runs/r-20261218-090928-c15c/job.sh']})
+2026-12-18 09:10:14,009 INFO run r-20261218-090928-c15c cancelled
+browserlink serve --adapter snakemake --app fakeapp: stopped

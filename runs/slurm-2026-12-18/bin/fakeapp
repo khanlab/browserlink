@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /nfs/khan/trainees/akhan488/apps/browserlink/.venv/bin/python /nfs/khan/trainees/akhan488/apps/browserlink/tests/fake_snakebids_app.py "$@"

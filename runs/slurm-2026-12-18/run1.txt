@@ -1,0 +1,30 @@
+   "seconds": 0.0
+  },
+  "all": {
+   "seconds": 0.0
+  }
+ },
+ "qc": null,
+ "error": null,
+ "exit_code": 0,
+ "notes": [
+  {
+   "t": "2026-12-18T09:05:57.033-05:00",
+   "message": "warning: no dataset_description.json: not a BIDS dataset?"
+  }
+ ],
+ "last_seq": 35,
+ "command": [
+  "fakeapp",
+  "/nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/bids",
+  "/nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/out1",
+  "participant",
+  "--cores",
+  "all",
+  "--logger",
+  "browserlink",
+  "--logger-browserlink-file",
+  "/nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/state/runs/r-20261218-090556-a3d4/events.ndjson"
+ ],
+ "executor": "slurm"
+}

@@ -165,7 +165,7 @@ def fake_slurm(monkeypatch, tmp_path):
     return d
 
 
-def slurm_manager(state, **env):
+def slurm_manager(state, poll=0.2, **env):
     e = dict(os.environ)
     e.update({k: str(v) for k, v in env.items()})
     return runs_mod.RunManager(
@@ -175,7 +175,7 @@ def slurm_manager(state, **env):
         cancel_grace=5.0,
         env=e,
         queue_mode="auto",
-        executor=SlurmExecutor({"partition": "hx"}, poll=0.2),
+        executor=SlurmExecutor({"partition": "hx"}, poll=poll),
     )
 
 
@@ -229,13 +229,14 @@ def test_slurm_submit_error(no_user_config, fake_slurm, tmp_path, monkeypatch):
 
 
 def test_slurm_cancel(no_user_config, fake_slurm, tmp_path):
-    m = slurm_manager(tmp_path / "state", FAKE_TOOL_SLEEP=60)
+    # a long poll: the cancel itself makes the executor check again soon
+    m = slurm_manager(tmp_path / "state", poll=120, FAKE_TOOL_SLEEP=60)
     m.load()
     rid = submit(m, tmp_path)
     wait_run(m, rid, {"running"})
     time.sleep(0.5)
     m.cancel(rid)
-    v = wait_run(m, rid, {"cancelled", "failed", "done"}, timeout=30)
+    v = wait_run(m, rid, {"cancelled", "failed", "done"}, timeout=15)
     assert v["state"] == "cancelled", v
     assert (fake_slurm / "1000.cancelled").exists()
 
