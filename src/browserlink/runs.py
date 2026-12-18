@@ -449,21 +449,26 @@ class RunManager:
         threading.Thread(target=self._wait, args=(run,), daemon=True).start()
 
     def _wait(self, run: Run) -> None:
-        rc = run.started.wait()
+        rc, err = run.started.wait(), None
+        if isinstance(rc, tuple):
+            rc, err = rc
         with self.lock:
-            self._finish(run, rc)
+            self._finish(run, rc, error=err)
             self._schedule()
 
     def _watch_adopted(self, run: Run) -> None:
         """A run started by an earlier helper: watch it until it ends."""
         while self.executor.alive(run.rec):
-            time.sleep(1.0)
+            time.sleep(getattr(self.executor, "poll", 1.0))
+        rc, err = None, None
+        if hasattr(self.executor, "exit_status"):
+            rc, err = self.executor.exit_status(run.rec)
         with self.lock:
-            self._finish(run, None)
+            self._finish(run, rc, error=err)
             self._schedule()
 
     def _stop(self, run: Run) -> None:
-        if not run.rec.get("pid") and run.started is None:
+        if run.started is None and not (run.rec.get("pid") or run.rec.get("slurm_job")):
             return
         self.executor.terminate(run.rec)
 
@@ -574,9 +579,13 @@ class RunManager:
 
     def shutdown(self, reason: str = "the helper was stopped") -> int:
         """Stop running runs (they become interrupted); queued runs stay queued
-        and are queued again on the next start. Returns the number stopped."""
+        and are queued again on the next start. Returns the number stopped.
+        Runs of a detached executor (slurm) keep running; the next helper
+        follows them."""
         with self.lock:
             self.closing = True
+            if getattr(self.executor, "detached", False):
+                return 0
             running = self.active()
             for run in running:
                 run.stop_reason = reason

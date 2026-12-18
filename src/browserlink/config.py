@@ -45,7 +45,18 @@ DEFAULTS = {
     # runs start when the site (or POST /api/queue) starts it. auto: runs start
     # as soon as they are queued.
     "queue": "manual",
+    # serve on this Unix socket (0600) instead of a port: for a helper on
+    # another machine, reached with ssh -L PORT:SOCKET (see `browserlink connect`)
+    "socket": None,
+    # the state folder (run records, recent folders); null: the default. Runs
+    # on slurm need it on a filesystem the compute nodes share.
+    "state_dir": None,
+    # where runs run: local (a process here) or slurm (a batch job each)
+    "executor": "local",
+    "slurm": {},
 }
+EXECUTORS = ("local", "slurm")
+SLURM_KEYS = {"partition", "time", "mem", "cpus_per_task", "gres", "account", "extra"}
 QUEUE_MODES = ("manual", "auto")
 
 
@@ -144,6 +155,25 @@ def _validate(d, source: str, adapter=None) -> dict:
         raise ValueError(f"{source}: clean_work must be true or false")
     if "queue" in out and out["queue"] not in QUEUE_MODES:
         raise ValueError(f"{source}: queue must be one of {list(QUEUE_MODES)}")
+    for key in ("socket", "state_dir"):
+        if key in out and not (
+            out[key] is None or (isinstance(out[key], str) and out[key].strip())
+        ):
+            raise ValueError(f"{source}: {key} must be a path (or null)")
+    if "executor" in out and out["executor"] not in EXECUTORS:
+        raise ValueError(f"{source}: executor must be one of {list(EXECUTORS)}")
+    if "slurm" in out:
+        sl = out["slurm"] or {}
+        if not isinstance(sl, dict) or set(sl) - SLURM_KEYS:
+            raise ValueError(
+                f"{source}: slurm must be a mapping with keys {sorted(SLURM_KEYS)}"
+            )
+        if "extra" in sl and not (
+            isinstance(sl["extra"], list)
+            and all(isinstance(x, str) for x in sl["extra"])
+        ):
+            raise ValueError(f"{source}: slurm.extra must be a list of sbatch options")
+        out["slurm"] = sl
     if out.get("roots") == []:
         out["roots"] = None
     if adapter is not None:
@@ -197,8 +227,9 @@ def load(
     cfg["allow_origins"] = origins
     if cfg["roots"]:
         cfg["roots"] = [os.path.realpath(os.path.expanduser(r)) for r in cfg["roots"]]
-    if cfg["work_root"]:
-        cfg["work_root"] = os.path.abspath(os.path.expanduser(cfg["work_root"]))
+    for key in ("work_root", "socket", "state_dir"):
+        if cfg.get(key) and cfg[key] != "auto":
+            cfg[key] = os.path.abspath(os.path.expanduser(cfg[key]))
     return cfg, sources
 
 

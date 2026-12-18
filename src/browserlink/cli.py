@@ -27,6 +27,9 @@ OVERRIDE_KEYS = (
     "work_root",
     "clean_work",
     "queue",
+    "socket",
+    "state_dir",
+    "executor",
 )
 
 
@@ -70,6 +73,27 @@ def add_serve_arguments(p: argparse.ArgumentParser) -> None:
         choices=["manual", "auto"],
         help="manual (default): queued runs wait until the queue is started from "
         "the site; auto: runs start as soon as they are queued",
+    )
+    p.add_argument(
+        "--socket",
+        nargs="?",
+        const="auto",
+        metavar="PATH",
+        help="serve on a Unix socket only you can open instead of a port (default "
+        "path: $XDG_RUNTIME_DIR/browserlink/<app>.sock); reach it from another "
+        "computer with 'browserlink connect HOST'",
+    )
+    p.add_argument(
+        "--executor",
+        choices=["local", "slurm"],
+        help="local (default): runs are processes here; slurm: each run is a "
+        "batch job (sbatch options from slurm: in serve.yaml)",
+    )
+    p.add_argument(
+        "--state-dir",
+        metavar="DIR",
+        help="run records and events go here; for --executor slurm it must be on "
+        "a filesystem the compute nodes share",
     )
     p.add_argument("--site-url", help="page the printed link opens")
     p.add_argument("--config", metavar="FILE", help="settings file (serve.yaml)")
@@ -129,7 +153,31 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--adapter", required=True, help="the tool to run (see 'adapters')")
     add_serve_arguments(p)
     sub.add_parser("adapters", help="list the installed adapters")
+    c = sub.add_parser(
+        "connect",
+        help="tunnel to a helper on another computer (served with --socket)",
+        description="Find the helper serving on a Unix socket on HOST (over ssh), "
+        "forward a local port to it and print the site link for that port.",
+    )
+    c.add_argument("host", help="ssh host (as in your ~/.ssh/config)")
+    c.add_argument("--name", help="the helper to connect to, when HOST runs several")
+    c.add_argument("--port", type=int, default=8765, help="first local port to try")
+    c.add_argument("--site-url", help="page the link opens (default: the helper's)")
+    c.add_argument(
+        "--ssh-opt",
+        action="append",
+        metavar="OPT",
+        help="extra ssh option (repeatable)",
+    )
+    c.add_argument("--open", dest="open_browser", action="store_true")
     args, rest = parser.parse_known_args(argv)
+
+    if args.command == "connect":
+        if rest:
+            parser.error(f"unrecognized arguments: {' '.join(rest)}")
+        from . import connect
+
+        return connect.main(args)
 
     if args.command == "adapters":
         for name, ep in sorted(adapters().items()):

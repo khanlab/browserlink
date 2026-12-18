@@ -66,7 +66,8 @@ def run(
         from .server import make_server as core_make_server
 
         def make_server(c, t):
-            return core_make_server(c, adapter, default_state_dir(adapter.app_dir), t)
+            state = c.get("state_dir") or default_state_dir(adapter.app_dir)
+            return core_make_server(c, adapter, state, t)
 
     try:
         cfg, sources = load(config_file, overrides)
@@ -81,21 +82,63 @@ def run(
     except ValueError as e:
         sys.stderr.write(f"{name}: {e}\n")
         return 2
+    if cfg.get("socket") == "auto":
+        from .connect import default_socket
+
+        cfg["socket"] = default_socket(adapter.name)
 
     try:
         srv = make_server(cfg, token)
     except OSError as e:
         sys.stderr.write(f"{name}: {e}\n")
         return 1
-    link = helper_link(cfg["site_url"], srv.port, srv.token)
     roots = cfg["roots"]
     counts = srv.runs.load()
+    conn_file = None
+    if srv.socket_path:
+        import os
+        import socket as socket_mod
+
+        from . import connect
+
+        conn_file = connect.write_connection(
+            adapter.name,
+            {
+                "name": adapter.name,
+                "socket": srv.socket_path,
+                "token": srv.token,
+                "site_url": cfg["site_url"],
+                "pid": os.getpid(),
+                "host": socket_mod.gethostname(),
+                "executor": srv.runs.executor.name,
+                "helper_version": __version__,
+            },
+        )
+        where = (
+            f"listening on {srv.socket_path} (a Unix socket only you can open)\n"
+            f"Connection details in {conn_file}\n"
+        )
+        link_text = (
+            "From your computer, run\n"
+            f"  browserlink connect {socket_mod.gethostname()}\n"
+            "to open a tunnel and get the link. Or tunnel by hand:\n"
+            f"  ssh -N -L 8765:{srv.socket_path} {socket_mod.gethostname()}\n"
+            "and open (it holds this session's token; don't share it):\n"
+            f"  {helper_link(cfg['site_url'], 8765, srv.token)}\n"
+        )
+    else:
+        link = helper_link(cfg["site_url"], srv.port, srv.token)
+        where = f"listening on http://127.0.0.1:{srv.port} (only this computer)\n"
+        link_text = (
+            "Open this link to connect (it holds this session's token; "
+            f"don't share it):\n  {link}\n"
+        )
     sys.stdout.write(
-        f"{name}: listening on http://127.0.0.1:{srv.port} "
-        f"(only this computer)\n"
+        f"{name}: {where}"
         f"Files: {'only under ' + ', '.join(roots) if roots else 'all you can read'}\n"
         f"Allowed sites: {', '.join(cfg['allow_origins'])}\n"
-        f"Runs: {cfg['max_runs']} at a time; records in {srv.runs.dir}\n"
+        f"Runs: {cfg['max_runs']} at a time ({srv.runs.executor.name}); "
+        f"records in {srv.runs.dir}\n"
         f"  queue: {_queue_text(cfg['queue'])}\n"
         + "".join(f"  {line}\n" for line in adapter.banner_lines(cfg))
     )
@@ -105,16 +148,19 @@ def run(
             f"{counts['followed']} still running, "
             f"{counts['interrupted']} interrupted\n"
         )
-    sys.stdout.write(
-        f"\nOpen this link to connect (it holds this session's token; "
-        f"don't share it):\n  {link}\n\nStop with Ctrl+C.\n"
-    )
+    sys.stdout.write(f"\n{link_text}\nStop with Ctrl+C.\n")
     sys.stdout.flush()
-    if cfg["open_browser"]:
+    if cfg["open_browser"] and not srv.socket_path:
         import webbrowser
 
         webbrowser.open(link)
-    return serve_until_stopped(srv)
+    try:
+        return serve_until_stopped(srv)
+    finally:
+        if conn_file is not None:
+            from .connect import remove_connection
+
+            remove_connection(conn_file, srv.token)
 
 
 def _ask_stop(n: int) -> bool:

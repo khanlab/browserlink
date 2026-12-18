@@ -79,8 +79,10 @@ class HelperServer(ThreadingHTTPServer):
         state_dir: Path,
         token: str | None = None,
         executor=None,
+        socket_path: str | None = None,
     ):
         self.cfg = cfg
+        self.socket_path = socket_path
         self.adapter = adapter
         self.state_dir = Path(state_dir)
         self.token = token or secrets.token_urlsafe(24)
@@ -90,7 +92,15 @@ class HelperServer(ThreadingHTTPServer):
         self._gpus = None
         self._gpus_lock = threading.Lock()
         self._update_thread = None
-        super().__init__(("127.0.0.1", port), Handler)
+        if socket_path:
+            self.address_family = socket.AF_UNIX
+            super().__init__(socket_path, Handler)
+        else:
+            super().__init__(("127.0.0.1", port), Handler)
+        if executor is None:
+            from .executors import from_config
+
+            executor = from_config(cfg)
         self.runs = runs_mod.RunManager(
             self.state_dir,
             adapter,
@@ -117,15 +127,48 @@ class HelperServer(ThreadingHTTPServer):
             return len(self.runs.active())
 
     def server_bind(self):
+        if self.socket_path:
+            return self._bind_unix()
         if os.name == "nt" and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
             self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
         # skip HTTPServer.server_bind: its getfqdn() can stall on a DNS lookup
         socketserver.TCPServer.server_bind(self)
         self.server_name, self.server_port = self.server_address[:2]
 
+    def _bind_unix(self) -> None:
+        """A Unix socket only its owner can use (0600): on a shared machine
+        (a login node) other users can't even reach the token check."""
+        path = self.socket_path
+        if os.path.exists(path):
+            probe = socket.socket(socket.AF_UNIX)
+            try:
+                probe.connect(path)
+            except OSError:
+                os.unlink(path)  # left over from a helper that is gone
+            else:
+                raise OSError(f"another helper listens on {path}")
+            finally:
+                probe.close()
+        old = os.umask(0o077)
+        try:
+            self.socket.bind(path)
+        finally:
+            os.umask(old)
+        os.chmod(path, 0o600)
+        self.server_address = path
+        self.server_name, self.server_port = "unix", None
+
+    def server_close(self):
+        super().server_close()
+        if self.socket_path:
+            try:
+                os.unlink(self.socket_path)
+            except OSError:
+                pass
+
     @property
-    def port(self) -> int:
-        return self.server_address[1]
+    def port(self) -> int | None:
+        return None if self.socket_path else self.server_address[1]
 
     def gpus(self) -> list:
         with self._gpus_lock:
@@ -147,7 +190,12 @@ def make_server(
     server_cls=HelperServer,
     executor=None,
 ) -> HelperServer:
-    """Bind cfg['port'], or the next free one (up to PORT_TRIES ports; 0 = any)."""
+    """Bind cfg['socket'] (a Unix socket), or cfg['port'] or the next free one
+    (up to PORT_TRIES ports; 0 = any)."""
+    if cfg.get("socket"):
+        return server_cls(
+            0, cfg, adapter, state_dir, token, executor, socket_path=cfg["socket"]
+        )
     port = int(cfg["port"])
     tries = 1 if port == 0 else PORT_TRIES
     last = None
@@ -174,6 +222,9 @@ class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
     # ---- logging --------------------------------------------------------------
+
+    def address_string(self) -> str:
+        return "unix" if self.server.socket_path else super().address_string()
 
     def log_message(self, fmt, *args):
         log.debug("%s " + fmt, self.address_string(), *args)

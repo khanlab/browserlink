@@ -157,7 +157,9 @@ class SnakemakeAdapter(Adapter):
         self.name = Path(app[-1]).name if len(app) > 1 else Path(app[0]).name
         self.serve_command = f"browserlink serve --adapter snakemake --app {app[-1]}"
         self.app_dir = "browserlink"
-        self._plugin_dir = plugin_dir(state_dir(self.app_dir))
+        self._plugin_dir = plugin_dir(
+            Path(cfg["state_dir"]) if cfg.get("state_dir") else state_dir(self.app_dir)
+        )
 
     def banner_lines(self, cfg: dict) -> list[str]:
         plugin = (
