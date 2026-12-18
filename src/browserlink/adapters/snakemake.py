@@ -90,7 +90,8 @@ class SnakemakeAdapter(Adapter):
         "http://localhost:5173",  # vite dev server
         "http://localhost:4173",  # vite preview
     ]
-    default_site_url = "https://www.khanlab.ca/browserlink/runs.html"
+    # the demo page (demo/runs.html), e.g. python -m http.server -d demo 5173
+    default_site_url = "http://localhost:5173/runs.html"
     config_defaults = {  # noqa: RUF012
         # the app: a command (string or list), e.g. spimquant or
         # [pixi, run, --manifest-path, /apps/SPIMquant/pixi.toml, spimquant]

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>browserlink: runs</title>
+<style>
+  :root { --fg: #1d2430; --muted: #5b6575; --line: #d9dee6; --accent: #2f6fde;
+          --ok: #1f8a4c; --bad: #c0392b; --warn: #b7791f; --bg: #f7f8fa; }
+  * { box-sizing: border-box; }
+  body { font: 14px/1.45 system-ui, sans-serif; color: var(--fg); margin: 0; background: var(--bg); }
+  header { display: flex; gap: 1em; align-items: center; padding: .7em 1.2em;
+           background: #fff; border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 1.1em; margin: 0; }
+  #status { color: var(--muted); }
+  #status.ok::before { content: "● "; color: var(--ok); }
+  #status.bad::before { content: "● "; color: var(--bad); }
+  main { display: grid; grid-template-columns: minmax(320px, 420px) 1fr; gap: 1em; padding: 1em 1.2em; }
+  section { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: .8em 1em; }
+  h2 { font-size: 1em; margin: 0 0 .6em; }
+  label { display: block; margin: .5em 0 .2em; color: var(--muted); }
+  input, select, textarea { width: 100%; font: inherit; padding: .35em .45em;
+           border: 1px solid var(--line); border-radius: 4px; }
+  textarea { min-height: 3.5em; font-family: ui-monospace, monospace; }
+  button { font: inherit; padding: .35em .9em; border: 1px solid var(--accent); background: var(--accent);
+           color: #fff; border-radius: 4px; cursor: pointer; margin: .6em .3em 0 0; }
+  button.secondary { background: #fff; color: var(--accent); }
+  button:disabled { opacity: .5; cursor: default; }
+  .msg { margin-top: .6em; white-space: pre-wrap; }
+  .msg.bad { color: var(--bad); } .msg.warn { color: var(--warn); }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { text-align: left; padding: .25em .4em; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr.run { cursor: pointer; } tr.run.sel { background: #eef3fd; }
+  .bar { height: 6px; background: #e8ebf0; border-radius: 3px; overflow: hidden; min-width: 80px; }
+  .bar > div { height: 100%; background: var(--accent); }
+  .state-done { color: var(--ok); } .state-failed, .state-interrupted { color: var(--bad); }
+  .state-cancelled { color: var(--muted); }
+  pre { background: #f1f3f6; padding: .6em; border-radius: 4px; max-height: 22em; overflow: auto;
+        white-space: pre-wrap; font-size: 12px; margin: .4em 0 0; }
+  .muted { color: var(--muted); }
+  #queue { margin-left: auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>browserlink</h1>
+  <span id="status">not connected</span>
+  <span id="queue">
+    <span id="queue-text" class="muted"></span>
+    <button id="queue-start" class="secondary" disabled>Start queue</button>
+    <button id="queue-pause" class="secondary" disabled>Pause queue</button>
+  </span>
+</header>
+<main>
+  <section>
+    <h2>New run</h2>
+    <label for="input">Input folder (BIDS)</label>
+    <input id="input" placeholder="/data/bids" autocomplete="off">
+    <label for="output">Output folder</label>
+    <input id="output" placeholder="/data/derivatives/app" autocomplete="off">
+    <label for="level">Analysis level</label>
+    <select id="level"><option>participant</option><option>group</option></select>
+    <label for="args">Arguments (one per line, or as on a command line)</label>
+    <textarea id="args" placeholder="--participant-label 01"></textarea>
+    <div>
+      <button id="check" class="secondary" disabled>Check (dry run)</button>
+      <button id="submit" disabled>Add to queue</button>
+    </div>
+    <div id="form-msg" class="msg"></div>
+    <div id="plan"></div>
+  </section>
+  <section>
+    <h2>Runs</h2>
+    <table id="runs"><thead><tr><th>Run</th><th>State</th><th>Progress</th><th>Now</th></tr></thead>
+      <tbody></tbody></table>
+    <div id="detail"></div>
+  </section>
+</main>
+<script type="module" src="runs.js"></script>
+</body>
+</html>
