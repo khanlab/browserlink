@@ -47,8 +47,10 @@ def _event_name(record: logging.LogRecord) -> str | None:
 class EventsWriter:
     """The events of one workflow run (independent of logging, for tests)."""
 
-    def __init__(self, path: str | None):
+    def __init__(self, path: str | None, dryrun: bool = False):
         self.path = path
+        # a dry run logs every job as if it ran: only the plan is worth writing
+        self.dryrun = dryrun
         self._f = open(path, "a", encoding="utf-8") if path else None  # noqa: SIM115
         self._lock = threading.Lock()
         self.rule_of: dict[int, str] = {}
@@ -57,7 +59,10 @@ class EventsWriter:
         self.rule_started: dict[str, float] = {}
         self.done = 0
         self.total: int | None = None
-        self.errors: list[str] = []
+        self.plan_total: int | None = None
+        self.errors: list[str] = []  # other errors (workflow, exceptions)
+        self.job_errors: list[str] = []  # errors of jobs (rules): more useful
+        self.failed_jobs: set = set()
         self.finished = False
 
     def write(self, type: str, **fields) -> None:
@@ -75,11 +80,11 @@ class EventsWriter:
         total = stats.pop("total", None)
         self.rule_total = {str(k): int(v) for k, v in stats.items()}
         if total is not None:
-            self.total = int(total)
+            self.total = self.plan_total = int(total)
         self.write("plan", jobs=self.rule_total, total=self.total)
 
     def job_info(self, jobid, rule: str, wildcards=None) -> None:
-        if jobid in self.rule_of:  # logged again (e.g. a retry)
+        if self.dryrun or jobid in self.rule_of:  # dry run; logged again (retry)
             return
         self.rule_of[jobid] = rule
         if rule not in self.rule_started:
@@ -104,11 +109,14 @@ class EventsWriter:
             self.write("step", step=rule, status="end", seconds=round(seconds, 1))
 
     def job_error(self, jobid, rule: str | None, message: str, logs=None) -> None:
+        if jobid is not None and jobid in self.failed_jobs:
+            return  # Snakemake logs a job's error again in its final summary
+        self.failed_jobs.add(jobid)
         rule = rule or self.rule_of.get(jobid)
         text = f"error in rule {rule} (job {jobid})"
         if logs:
             text += f"; log: {', '.join(map(str, logs))}"
-        self.errors.append(text)
+        self.job_errors.append(text)
         self.write("job", jobid=jobid, rule=rule, status="failed")
         if rule is not None:
             seconds = time.monotonic() - self.rule_started.get(rule, time.monotonic())
@@ -122,28 +130,35 @@ class EventsWriter:
         self.write("log", level="ERROR", message=(message or text)[:MAX_MESSAGE])
 
     def progress(self, done: int, total: int) -> None:
-        self.done, self.total = int(done), int(total)
+        # Snakemake's total counts the whole DAG (also jobs --until/--omit-from
+        # leave out); the plan's total counts the jobs that run
+        self.done = int(done)
+        if self.plan_total is None:
+            self.total = int(total)
         self.write("progress", done=self.done, total=self.total, unit="jobs")
 
     def error(self, message: str) -> None:
-        first = (message or "").strip().splitlines()
-        self.errors.append(first[0] if first else "error")
+        lines = [x.strip() for x in (message or "").strip().splitlines() if x.strip()]
+        # "RuleException:" / "WorkflowError:" head a message: prefer a real line
+        useful = [x for x in lines if not x.endswith(":")]
+        self.errors.append((useful or lines or ["error"])[0])
         self.write("log", level="ERROR", message=(message or "")[:MAX_MESSAGE])
 
     def log(self, level: str, message: str) -> None:
         if message:
             self.write("log", level=level, message=message[:MAX_MESSAGE])
 
-    def finish(self, dryrun: bool = False) -> None:
+    def finish(self) -> None:
         """The last event: failed when errors were logged, done when every job
         finished (or there was nothing to do); nothing otherwise (e.g. stopped:
         the helper tells from the exit code)."""
         if self.finished:
             return
         self.finished = True
-        if self.errors:
-            self.write("state", state="failed", error=self.errors[0])
-        elif not dryrun and (self.total in (None, 0) or self.done >= self.total):
+        errors = self.job_errors + self.errors
+        if errors:
+            self.write("state", state="failed", error=errors[0])
+        elif not self.dryrun and (self.total in (None, 0) or self.done >= self.total):
             self.write("state", state="done")
 
     def close(self) -> None:
@@ -158,8 +173,8 @@ class LogHandler(LogHandlerBase):
         path = getattr(self.settings, "file", None) or os.environ.get(
             "SNAKEMAKE_LOGGER_BROWSERLINK_FILE"
         )
-        self.dryrun = bool(getattr(self.common_settings, "dryrun", False))
-        self.writer = EventsWriter(path)
+        dryrun = bool(getattr(self.common_settings, "dryrun", False))
+        self.writer = EventsWriter(path, dryrun)
         # Snakemake lists the files of file-writing handlers ("Complete log(s)")
         self.baseFilename = os.path.abspath(path) if path else ""
         self.setLevel(logging.INFO)
@@ -202,7 +217,7 @@ class LogHandler(LogHandlerBase):
 
     def close(self) -> None:
         try:
-            self.writer.finish(self.dryrun)
+            self.writer.finish()
             self.writer.close()
         finally:
             super().close()

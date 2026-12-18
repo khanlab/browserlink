@@ -85,6 +85,11 @@ class Adapter:
             return len(os.sched_getaffinity(0)) or 1
         return os.cpu_count() or 1
 
+    def banner_lines(self, cfg: dict) -> list[str]:
+        """Lines about runs in the start-up message."""
+        clean = " (intermediate files deleted at the end)" if cfg["clean_work"] else ""
+        return [f"work folders: {cfg['work_root'] or 'next to the output'}{clean}"]
+
     # ---- serve.yaml ---------------------------------------------------------------
 
     def validate_config(self, d: dict, source: str) -> dict:

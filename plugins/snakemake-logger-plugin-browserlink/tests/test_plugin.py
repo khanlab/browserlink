@@ -79,6 +79,18 @@ def test_failure(tmp_path):
     last = evs[-1]
     assert last["type"] == "state" and last["state"] == "failed"
     assert last["error"].startswith("error in rule summarize")
+    # one failed event per job (Snakemake logs the error again at the end)
+    assert len([e for e in evs if e["type"] == "job" and e["status"] == "failed"]) == 1
+
+
+def test_until_total(tmp_path):
+    p, evs = run(tmp_path, "--until", "make")
+    assert p.returncode == 0, p.stderr
+    plan = next(e for e in evs if e["type"] == "plan")
+    assert plan["total"] == 3
+    overall = [e for e in evs if e["type"] == "progress" and "step" not in e]
+    assert (overall[-1]["done"], overall[-1]["total"]) == (3, 3)
+    assert evs[-1]["state"] == "done"
 
 
 def test_nothing_to_do(tmp_path):
@@ -93,4 +105,5 @@ def test_nothing_to_do(tmp_path):
 def test_dryrun_writes_no_state(tmp_path):
     p, evs = run(tmp_path, "-n")
     assert p.returncode == 0
-    assert not [e for e in evs if e["type"] == "state"]
+    assert not [e for e in evs if e["type"] in ("state", "step", "job")]
+    assert next(e for e in evs if e["type"] == "plan")["total"] == 7

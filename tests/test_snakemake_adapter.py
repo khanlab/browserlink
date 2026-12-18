@@ -74,6 +74,10 @@ def test_version_and_listing(smk_helper, bids):
     assert v["logger_plugin"] is True and "snakemake" in v["features"]
     plugin = Path(srv.adapter._plugin_dir)
     assert [p.name for p in plugin.iterdir()] == ["snakemake_logger_plugin_browserlink"]
+    # a second helper reuses the same copy
+    from browserlink.adapters.snakemake import plugin_dir
+
+    assert plugin_dir(plugin.parent.parent) == plugin
     import urllib.parse
 
     listing = get(srv, "/api/fs?" + urllib.parse.urlencode({"path": str(bids.parent)}))

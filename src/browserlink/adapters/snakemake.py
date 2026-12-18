@@ -22,6 +22,7 @@ rule of a dry run (``plan``).
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 import os
@@ -52,20 +53,32 @@ def _as_argv(v, what: str, source: str) -> list[str]:
 
 
 def plugin_dir(state: Path) -> Path | None:
-    """A folder holding only the logger plugin (copied there), for PYTHONPATH;
-    None when the plugin isn't installed with the helper."""
+    """A folder holding only the logger plugin, for the runs' PYTHONPATH; None
+    when the plugin isn't installed with the helper.
+
+    The folder is named by a hash of the plugin's files, so helpers that start
+    at the same time, and runs that use an older copy, don't disturb each other.
+    """
     spec = importlib.util.find_spec(PLUGIN_MODULE)
     if spec is None or not spec.submodule_search_locations:
         return None
     src = Path(next(iter(spec.submodule_search_locations)))
-    dest_root = state / "snakemake-plugin"
-    dest = dest_root / PLUGIN_MODULE
-    tmp = dest_root / f".{PLUGIN_MODULE}.{os.getpid()}"
+    files = sorted(f for f in src.rglob("*.py") if "__pycache__" not in f.parts)
+    h = hashlib.sha256()
+    for f in files:
+        h.update(str(f.relative_to(src)).encode() + b"\0" + f.read_bytes())
+    root = state / "snakemake-plugin" / h.hexdigest()[:16]
+    if (root / PLUGIN_MODULE / "__init__.py").is_file():
+        return root
+    root.mkdir(parents=True, exist_ok=True)
+    tmp = root / f".{PLUGIN_MODULE}.{os.getpid()}"
     shutil.rmtree(tmp, ignore_errors=True)
     shutil.copytree(src, tmp, ignore=shutil.ignore_patterns("__pycache__"))
-    shutil.rmtree(dest, ignore_errors=True)
-    os.replace(tmp, dest)
-    return dest_root
+    try:
+        os.replace(tmp, root / PLUGIN_MODULE)
+    except OSError:  # another helper got there first: same files
+        shutil.rmtree(tmp, ignore_errors=True)
+    return root
 
 
 class SnakemakeAdapter(Adapter):
@@ -144,6 +157,19 @@ class SnakemakeAdapter(Adapter):
         self.serve_command = f"browserlink serve --adapter snakemake --app {app[-1]}"
         self.app_dir = "browserlink"
         self._plugin_dir = plugin_dir(state_dir(self.app_dir))
+
+    def banner_lines(self, cfg: dict) -> list[str]:
+        plugin = (
+            f"logger plugin from {self._plugin_dir}"
+            if self._plugin_dir
+            else "logger plugin NOT installed: runs show no progress "
+            "(pip install snakemake-logger-plugin-browserlink)"
+        )
+        return [
+            f"app: {' '.join(cfg['app'])} INPUT OUTPUT LEVEL "
+            f"{' '.join(cfg.get('app_args') or [])} [args]",
+            plugin,
+        ]
 
     # ---- versions -------------------------------------------------------------------
 

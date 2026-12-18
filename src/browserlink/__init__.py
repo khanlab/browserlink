@@ -97,8 +97,7 @@ def run(
         f"Allowed sites: {', '.join(cfg['allow_origins'])}\n"
         f"Runs: {cfg['max_runs']} at a time; records in {srv.runs.dir}\n"
         f"  queue: {_queue_text(cfg['queue'])}\n"
-        f"  work folders: {cfg['work_root'] or 'next to the output'}"
-        f"{' (intermediate files deleted at the end)' if cfg['clean_work'] else ''}\n"
+        + "".join(f"  {line}\n" for line in adapter.banner_lines(cfg))
     )
     if any(counts.values()):
         sys.stdout.write(

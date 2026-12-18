@@ -1,0 +1,86 @@
+queued r-20261218-084051-9a8f: hippunfold /nfs/khan/trainees/akhan488/apps/hippunfold/test_data/bids_singleT2w /local/scratch/bl-runs/pilot/hippunfold_out participant --cores all --modality T2w --until n4_t2 --cores 2 --logger browserlink --logger-browserlink-file /home/UWO/akhan488/.local/state/browserlink/runs/r-20261218-084051-9a8f/events.ndjson
+     0.0  state queued
+     0.0  state running
+    17.8  log INFO: Config file config/snakebids.yml is extended by additional config specified via the command line.
+    19.3  log INFO: Assuming unrestricted shared filesystem usage.
+    19.3  log INFO: Building DAG of jobs...
+    41.3  log WARNING: Your conda installation is not configured to use strict channel priorities. This is however important for having robust and correct environments (for details, see https://conda-forge.org/docs/user/tip
+    41.3  log INFO: Using shell: /usr/bin/bash
+    41.3  plan: 2 jobs {'import_t2': 1, 'n4_t2': 1}
+    41.3  log INFO: Select jobs to execute...
+    41.3  step import_t2 start
+    41.3  job 22 import_t2 start
+    41.3  job 22 import_t2 end
+    41.3  progress import_t2 1/1 jobs
+    41.3  step import_t2 end (0.0 s)
+    41.3  progress all 1/2 jobs
+    41.3  log INFO: Select jobs to execute...
+    41.6  step n4_t2 start
+    41.6  job 21 n4_t2 start
+    42.1  log ERROR: RuleException:
+CalledProcessError in file "/nfs/khan/trainees/akhan488/apps/hippunfold/hippunfold/workflow/rules/preproc_t2.smk", line 48:
+Command 'set -euo pipefail;  ITK_GLOBAL_DEFAULT_NUMBER_OF_THR
+    42.1  job 21 n4_t2 failed
+    42.1  step n4_t2 failed (0.6 s): error in rule n4_t2 (job 21)
+    42.1  log ERROR: Error in rule n4_t2, jobid: 21
+    42.1  log INFO: Shutting down, this might take some time.
+    42.1  log ERROR: Exiting because a job execution failed. Look below for error messages
+    42.1  log INFO: Complete log(s): /home/UWO/akhan488/.local/state/browserlink/runs/r-20261218-084051-9a8f/events.ndjson, /local/scratch/bl-runs/pilot/hippunfold_out/.snakemake/log/2026-12-18T084129.350677.snakemake.lo
+    42.1  log ERROR: WorkflowError:
+At least one job did not complete successfully.
+    42.1  state failed: error in rule n4_t2 (job 21)
+{
+ "id": "r-20261218-084051-9a8f",
+ "state": "failed",
+ "input": "/nfs/khan/trainees/akhan488/apps/hippunfold/test_data/bids_singleT2w",
+ "output": "/local/scratch/bl-runs/pilot/hippunfold_out",
+ "analysis_level": "participant",
+ "args": [
+  "--modality",
+  "T2w",
+  "--until",
+  "n4_t2",
+  "--cores",
+  "2"
+ ],
+ "app_version": "2.0.0",
+ "created": "2026-12-18T13:41:12Z",
+ "started": "2026-12-18T13:41:12Z",
+ "finished": "2026-12-18T13:41:55Z",
+ "step": null,
+ "fraction": 0.5,
+ "step_fraction": null,
+ "steps": {
+  "import_t2": {
+   "seconds": 0.0
+  },
+  "n4_t2": {
+   "seconds": 0.6,
+   "error": "error in rule n4_t2 (job 21)"
+  }
+ },
+ "qc": null,
+ "error": "error in rule n4_t2 (job 21)",
+ "exit_code": 1,
+ "notes": [],
+ "last_seq": 27,
+ "command": [
+  "hippunfold",
+  "/nfs/khan/trainees/akhan488/apps/hippunfold/test_data/bids_singleT2w",
+  "/local/scratch/bl-runs/pilot/hippunfold_out",
+  "participant",
+  "--cores",
+  "all",
+  "--modality",
+  "T2w",
+  "--until",
+  "n4_t2",
+  "--cores",
+  "2",
+  "--logger",
+  "browserlink",
+  "--logger-browserlink-file",
+  "/home/UWO/akhan488/.local/state/browserlink/runs/r-20261218-084051-9a8f/events.ndjson"
+ ],
+ "executor": "local"
+}

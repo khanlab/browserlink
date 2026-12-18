@@ -1,0 +1,86 @@
+queued r-20261218-084327-0b42: spimquant /nfs/khan/trainees/akhan488/apps/SPIMquant/tests/bids_ds /local/scratch/bl-runs/pilot/spimquant_out participant --cores all --until get_downsampled_nii --cores 2 --logger browserlink --logger-browserlink-file /home/UWO/akhan488/.local/state/browserlink/runs/r-20261218-084327-0b42/events.ndjson
+     0.0  state queued
+     0.0  state running
+    98.6  log INFO: Config file config/snakebids.yml is extended by additional config specified via the command line.
+    99.9  log INFO: Assuming unrestricted shared filesystem usage.
+    99.9  log INFO: Building DAG of jobs...
+   121.4  log WARNING: Your conda installation is not configured to use strict channel priorities. This is however important for having robust and correct environments (for details, see https://conda-forge.org/docs/user/tip
+   121.7  log INFO: Using shell: /usr/bin/bash
+   121.7  plan: 5 jobs {'get_downsampled_nii': 5}
+   121.7  log INFO: Select jobs to execute...
+   122.4  step get_downsampled_nii start
+   122.4  job 2 get_downsampled_nii start
+   123.4  log INFO: Select jobs to execute...
+   152.0  job 2 get_downsampled_nii end
+   152.0  progress get_downsampled_nii 1/5 jobs
+   152.0  progress all 1/5 jobs
+   152.0  job 113 get_downsampled_nii start
+   152.5  log INFO: Select jobs to execute...
+   177.8  job 113 get_downsampled_nii end
+   177.8  progress get_downsampled_nii 2/5 jobs
+   177.8  progress all 2/5 jobs
+   178.0  job 33 get_downsampled_nii start
+   178.0  log INFO: Select jobs to execute...
+   202.8  job 33 get_downsampled_nii end
+   202.8  progress get_downsampled_nii 3/5 jobs
+   202.8  progress all 3/5 jobs
+   202.8  job 25 get_downsampled_nii start
+   203.0  log INFO: Select jobs to execute...
+   226.6  job 25 get_downsampled_nii end
+   226.6  progress get_downsampled_nii 4/5 jobs
+   226.6  progress all 4/5 jobs
+   226.8  job 31 get_downsampled_nii start
+   248.3  job 31 get_downsampled_nii end
+   248.3  progress get_downsampled_nii 5/5 jobs
+   248.3  step get_downsampled_nii end (126.1 s)
+   248.3  progress all 5/5 jobs
+   248.3  log INFO: Complete log(s): /home/UWO/akhan488/.local/state/browserlink/runs/r-20261218-084327-0b42/events.ndjson, /local/scratch/bl-runs/pilot/spimquant_out/.snakemake/log/2026-12-18T084510.984043.snakemake.log
+   248.3  log INFO: Elapsed time: 0:02:42.295937
+   248.3  state done
+{
+ "id": "r-20261218-084327-0b42",
+ "state": "done",
+ "input": "/nfs/khan/trainees/akhan488/apps/SPIMquant/tests/bids_ds",
+ "output": "/local/scratch/bl-runs/pilot/spimquant_out",
+ "analysis_level": "participant",
+ "args": [
+  "--until",
+  "get_downsampled_nii",
+  "--cores",
+  "2"
+ ],
+ "app_version": "unknown",
+ "created": "2026-12-18T13:43:44Z",
+ "started": "2026-12-18T13:43:45Z",
+ "finished": "2026-12-18T13:47:54Z",
+ "step": null,
+ "fraction": 1.0,
+ "step_fraction": null,
+ "steps": {
+  "get_downsampled_nii": {
+   "seconds": 126.1
+  }
+ },
+ "qc": null,
+ "error": null,
+ "exit_code": 0,
+ "notes": [],
+ "last_seq": 38,
+ "command": [
+  "spimquant",
+  "/nfs/khan/trainees/akhan488/apps/SPIMquant/tests/bids_ds",
+  "/local/scratch/bl-runs/pilot/spimquant_out",
+  "participant",
+  "--cores",
+  "all",
+  "--until",
+  "get_downsampled_nii",
+  "--cores",
+  "2",
+  "--logger",
+  "browserlink",
+  "--logger-browserlink-file",
+  "/home/UWO/akhan488/.local/state/browserlink/runs/r-20261218-084327-0b42/events.ndjson"
+ ],
+ "executor": "local"
+}
