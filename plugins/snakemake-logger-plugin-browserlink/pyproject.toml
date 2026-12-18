@@ -1,0 +1,18 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "snakemake-logger-plugin-browserlink"
+version = "0.1.0.dev0"
+description = "Snakemake logger plugin: writes browserlink run events (NDJSON) so a web page can follow a workflow"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = ["snakemake-interface-logger-plugins>=1.2,<3"]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "snakemake>=9.5"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/snakemake_logger_plugin_browserlink"]

@@ -1,0 +1,339 @@
+"""Run a Snakemake / snakebids app from the browser.
+
+``browserlink serve --adapter snakemake --app spimquant`` (or ``app:`` in
+serve.yaml) lets the page run ``<app> INPUT OUTPUT LEVEL [args]`` (the snakebids
+app command line) and follow it rule by rule: every run gets
+``--logger browserlink --logger-browserlink-file <events>``, so the Snakemake
+logger plugin (snakemake-logger-plugin-browserlink) writes the run's events.
+
+The plugin doesn't have to be installed in the app's environment: the helper
+copies it to its state folder and puts that folder (holding nothing else) on
+the run's PYTHONPATH, where Snakemake finds it. Snakemake 9 or newer.
+
+Requests (``POST /api/runs``)::
+
+    {"input": "/data/bids", "output": "/data/derivatives/app",
+     "analysis_level": "participant", "args": ["--participant-label", "01"]}
+
+``POST /api/check`` with the same fields reports problems (not a folder, not a
+BIDS dataset, the output in use) and, with ``"dry_run": true``, the jobs per
+rule of a dry run (``plan``).
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import os
+import shlex
+import shutil
+import subprocess
+import tempfile
+import threading
+from pathlib import Path
+
+from .. import paths as paths_mod
+from ..adapter import Adapter, RequestError
+from ..config import state_dir
+
+PLUGIN_MODULE = "snakemake_logger_plugin_browserlink"
+LOGGER = "browserlink"
+REQUEST_KEYS = {"input", "output", "analysis_level", "args"}
+CHECK_KEYS = REQUEST_KEYS | {"dry_run"}
+DRY_RUN_TIMEOUT_S = 300
+
+
+def _as_argv(v, what: str, source: str) -> list[str]:
+    if isinstance(v, str):
+        return shlex.split(v)
+    if isinstance(v, list) and all(isinstance(s, str) for s in v):
+        return list(v)
+    raise ValueError(f"{source}: {what} must be a command line or a list of strings")
+
+
+def plugin_dir(state: Path) -> Path | None:
+    """A folder holding only the logger plugin (copied there), for PYTHONPATH;
+    None when the plugin isn't installed with the helper."""
+    spec = importlib.util.find_spec(PLUGIN_MODULE)
+    if spec is None or not spec.submodule_search_locations:
+        return None
+    src = Path(next(iter(spec.submodule_search_locations)))
+    dest_root = state / "snakemake-plugin"
+    dest = dest_root / PLUGIN_MODULE
+    tmp = dest_root / f".{PLUGIN_MODULE}.{os.getpid()}"
+    shutil.rmtree(tmp, ignore_errors=True)
+    shutil.copytree(src, tmp, ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.rmtree(dest, ignore_errors=True)
+    os.replace(tmp, dest)
+    return dest_root
+
+
+class SnakemakeAdapter(Adapter):
+    name = "snakemake"
+    serve_command = "browserlink serve --adapter snakemake"
+    app_dir = "browserlink"
+    default_origins = [  # noqa: RUF012
+        "https://www.khanlab.ca",
+        "http://localhost:5173",  # vite dev server
+        "http://localhost:4173",  # vite preview
+    ]
+    default_site_url = "https://www.khanlab.ca/browserlink/runs.html"
+    config_defaults = {  # noqa: RUF012
+        # the app: a command (string or list), e.g. spimquant or
+        # [pixi, run, --manifest-path, /apps/SPIMquant/pixi.toml, spimquant]
+        "app": None,
+        # arguments every run gets after INPUT OUTPUT LEVEL
+        "app_args": ["--cores", "all"],
+        "analysis_levels": ["participant", "group"],
+    }
+
+    @staticmethod
+    def add_arguments(p) -> None:
+        p.add_argument("--app", help="the snakebids app to run (a command line)")
+        p.add_argument(
+            "--app-arg",
+            dest="app_args",
+            action="append",
+            help="an argument every run gets (repeatable; default --cores all)",
+        )
+
+    @staticmethod
+    def overrides_from_args(args: dict) -> dict:
+        out = {}
+        if args.get("app"):
+            out["app"] = args["app"]
+        if args.get("app_args"):
+            out["app_args"] = args["app_args"]
+        return out
+
+    def __init__(self, cfg: dict | None = None):
+        super().__init__(cfg)
+        self._version = None
+        self._plugin_dir = None
+        self._lock = threading.Lock()
+
+    # ---- settings ------------------------------------------------------------------
+
+    def validate_config(self, d: dict, source: str) -> dict:
+        if d.get("app") is not None:
+            d["app"] = _as_argv(d["app"], "app", source)
+            if not d["app"]:
+                raise ValueError(f"{source}: app is empty")
+        if "app_args" in d:
+            d["app_args"] = _as_argv(d["app_args"] or [], "app_args", source)
+        if "analysis_levels" in d:
+            lv = d["analysis_levels"]
+            if not (
+                isinstance(lv, list) and lv and all(isinstance(x, str) for x in lv)
+            ):
+                raise ValueError(f"{source}: analysis_levels must be a list of names")
+        return d
+
+    def configure(self, cfg: dict) -> None:
+        super().configure(cfg)
+        app = cfg.get("app")
+        if not app:
+            raise ValueError(
+                "no app to run: give --app (e.g. --app spimquant) or app: in serve.yaml"
+            )
+        exe = shutil.which(app[0])
+        if exe is None:
+            raise ValueError(f"app {app[0]!r} not found (is its environment active?)")
+        self.app = [exe, *app[1:]]
+        self.name = Path(app[-1]).name if len(app) > 1 else Path(app[0]).name
+        self.serve_command = f"browserlink serve --adapter snakemake --app {app[-1]}"
+        self.app_dir = "browserlink"
+        self._plugin_dir = plugin_dir(state_dir(self.app_dir))
+
+    # ---- versions -------------------------------------------------------------------
+
+    def version(self) -> str:
+        if self._version is None:
+            try:
+                out = subprocess.run(
+                    [*self.app, "--version"],
+                    capture_output=True,
+                    text=True,
+                    timeout=60,
+                    stdin=subprocess.DEVNULL,
+                )
+                text = (out.stdout or out.stderr).strip().splitlines()
+                self._version = text[-1] if out.returncode == 0 and text else "unknown"
+            except (OSError, subprocess.SubprocessError, AttributeError):
+                self._version = "unknown"
+        return self._version
+
+    def version_fields(self) -> dict:
+        return {
+            "app": self.name,
+            "app_command": getattr(self, "app", None),
+            "logger_plugin": self._plugin_dir is not None,
+        }
+
+    def features(self, gpus: list) -> list[str]:
+        return ["check", "files", "runs", "queue", "snakemake"]
+
+    # ---- folders ---------------------------------------------------------------
+
+    def dir_entry_fields(self, path: str) -> dict:
+        return {"bids": os.path.isfile(os.path.join(path, "dataset_description.json"))}
+
+    def listing_fields(self, path: str, file_names: list[str]) -> dict:
+        return {"bids": "dataset_description.json" in file_names}
+
+    # ---- requests --------------------------------------------------------------
+
+    def _fields(self, req: dict, roots, keys: set) -> dict:
+        unknown = set(req) - keys
+        if unknown:
+            raise RequestError(
+                422,
+                "bad_field",
+                f"unknown field(s) {sorted(unknown)}; known: {sorted(keys)}",
+                sorted(unknown)[0],
+            )
+        input_dir = paths_mod.resolve(req.get("input"), roots, "input")
+        if not os.path.isdir(input_dir):
+            raise RequestError(
+                404, "not_found", f"no such folder: {input_dir}", "input"
+            )
+        if not req.get("output"):
+            raise RequestError(422, "missing", "output is required", "output")
+        output = paths_mod.resolve(req["output"], roots, "output")
+        levels = self.cfg.get("analysis_levels") or ["participant"]
+        level = req.get("analysis_level") or levels[0]
+        if level not in levels:
+            raise RequestError(
+                422,
+                "bad_value",
+                f"analysis_level must be one of {levels}",
+                "analysis_level",
+            )
+        args = req.get("args") or []
+        if not (isinstance(args, list) and all(isinstance(a, str) for a in args)):
+            raise RequestError(
+                422, "bad_value", "args must be a list of strings", "args"
+            )
+        if any(a == "--logger" or a.startswith("--logger-") for a in args):
+            raise RequestError(
+                422, "bad_value", "the helper sets --logger itself", "args"
+            )
+        return {
+            "input": input_dir,
+            "output": output,
+            "analysis_level": level,
+            "args": args,
+        }
+
+    def _problems(self, f: dict) -> list[dict]:
+        problems = []
+        if not os.path.isfile(os.path.join(f["input"], "dataset_description.json")):
+            problems.append(
+                {
+                    "level": "warning",
+                    "text": "no dataset_description.json: not a BIDS dataset?",
+                }
+            )
+        if os.path.isfile(f["output"]):
+            problems.append({"level": "error", "text": "the output is a file"})
+        return problems
+
+    def _argv(self, f: dict, extra: list[str]) -> list[str]:
+        return [
+            *self.app,
+            f["input"],
+            f["output"],
+            f["analysis_level"],
+            *(self.cfg.get("app_args") or []),
+            *f["args"],
+            *extra,
+        ]
+
+    def check(self, req: dict, roots) -> tuple[dict, list[str]]:
+        f = self._fields(req, roots, CHECK_KEYS)
+        problems = self._problems(f)
+        result = {"ok": not any(p["level"] == "error" for p in problems)}
+        if req.get("dry_run") and result["ok"]:
+            plan, dry_problems = self._dry_run(f)
+            problems += dry_problems
+            result["plan"] = plan
+            result["ok"] = not any(p["level"] == "error" for p in problems)
+        result["problems"] = problems
+        return result, [f["input"]]
+
+    def _dry_run(self, f: dict) -> tuple[dict | None, list[dict]]:
+        with tempfile.TemporaryDirectory(prefix="browserlink-dry-") as tmp:
+            events = Path(tmp) / "events.ndjson"
+            argv = self._argv(f, ["-n", *self._logger_args(events)])
+            try:
+                p = subprocess.run(
+                    argv,
+                    capture_output=True,
+                    text=True,
+                    timeout=DRY_RUN_TIMEOUT_S,
+                    env=self.run_env(dict(os.environ)),
+                    stdin=subprocess.DEVNULL,
+                )
+            except subprocess.TimeoutExpired:
+                return None, [{"level": "warning", "text": "the dry run took too long"}]
+            except OSError as e:
+                return None, [{"level": "error", "text": f"could not run the app: {e}"}]
+            plan = None
+            if events.is_file():
+                for line in events.read_text(encoding="utf-8").splitlines():
+                    try:
+                        ev = json.loads(line)
+                    except ValueError:
+                        continue
+                    if ev.get("type") == "plan":
+                        plan = {"jobs": ev.get("jobs"), "total": ev.get("total")}
+            if p.returncode != 0:
+                tail = [t for t in (p.stderr or p.stdout).strip().splitlines() if t][
+                    -5:
+                ]
+                return plan, [
+                    {
+                        "level": "error",
+                        "text": "the dry run failed: " + " / ".join(tail),
+                    }
+                ]
+            if plan is None:
+                plan = {"jobs": {}, "total": 0}
+            return plan, []
+
+    def prepare(self, req: dict, roots, defaults: dict) -> dict:
+        f = self._fields(req, roots, REQUEST_KEYS)
+        problems = self._problems(f)
+        errors = [p for p in problems if p["level"] == "error"]
+        if errors:
+            raise RequestError(
+                422,
+                "check_failed",
+                "; ".join(p["text"] for p in errors),
+                "output",
+                problems=problems,
+            )
+        return {
+            "request": dict(req),
+            "fields": f,
+            "claims": [f["output"]],
+            "recent": [f["input"]],
+            "problems": problems,
+        }
+
+    def _logger_args(self, events_file) -> list[str]:
+        return ["--logger", LOGGER, "--logger-browserlink-file", str(events_file)]
+
+    def command(self, prepared: dict, events_file: Path):
+        argv = self._argv(prepared["fields"], self._logger_args(events_file))
+        display = [self.name, *argv[len(self.app) :]]
+        return argv, display
+
+    def run_env(self, env: dict) -> dict:
+        env = super().run_env(env)
+        if self._plugin_dir is not None:
+            old = env.get("PYTHONPATH")
+            env["PYTHONPATH"] = (
+                f"{self._plugin_dir}{os.pathsep}{old}" if old else str(self._plugin_dir)
+            )
+        return env

@@ -14,7 +14,12 @@ dependencies = ["pyyaml>=6"]
 [project.scripts]
 browserlink = "browserlink.cli:main"
 
+[project.entry-points."browserlink.adapters"]
+snakemake = "browserlink.adapters.snakemake:SnakemakeAdapter"
+
 [project.optional-dependencies]
+# the logger plugin the snakemake adapter gives its runs
+snakemake = ["snakemake-logger-plugin-browserlink"]
 test = ["pytest>=8"]
 
 [tool.hatch.version]

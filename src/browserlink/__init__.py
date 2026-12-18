@@ -76,7 +76,11 @@ def run(
     if print_config:
         sys.stdout.write(dump(cfg, sources))
         return 0
-    adapter.configure(cfg)
+    try:
+        adapter.configure(cfg)
+    except ValueError as e:
+        sys.stderr.write(f"{name}: {e}\n")
+        return 2
 
     try:
         srv = make_server(cfg, token)
