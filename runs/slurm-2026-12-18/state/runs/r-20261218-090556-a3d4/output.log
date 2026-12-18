@@ -1,0 +1,83 @@
+Assuming unrestricted shared filesystem usage.
+
+SNAKEMAKE
+=========
+  Date: 2026-12-18 09:06:03
+  Workflow ID: c3bfc5b0-f47e-4923-865f-7a499f761ad4
+  Platform: Linux-6.8.0-149-generic-x86_64-with-glibc2.39
+  Host: rri-cbs-h4
+  User: akhan488
+  Snakemake version: 9.27.2
+  Python version: 3.12.3 (main, Dec 15 2026, 18:28:39) [GCC 13.3.0]
+  Command: /nfs/khan/trainees/akhan488/apps/browserlink/.venv/lib/python3.12/site-packages/snakemake/__main__.py --snakefile /nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/out1/.fake_app.smk --directory /nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/out1 --config bids_dir=/nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/bids --cores all --logger browserlink --logger-browserlink-file /nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/state/runs/r-20261218-090556-a3d4/events.ndjson
+  Snakefile: /nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/out1/.fake_app.smk
+  Base directory: /nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/out1
+  Run directory: /nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/state/runs/r-20261218-090556-a3d4
+  Working directory: /nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/out1
+  Config file(s): []
+  Config MD5: 5a56657fb024c3b89b2101c2bdc2d2f2
+
+Building DAG of jobs...
+Using shell: /usr/bin/bash
+Provided cores: 2
+Rules claiming more threads will be scaled down.
+Job stats:
+job        count
+-------  -------
+subject        2
+summary        1
+all            1
+total          4
+
+Select jobs to execute...
+Execute 2 jobs...
+
+[Fri Dec 18 09:06:04 2026]
+localrule subject:
+    output: sub-01/result.txt
+    log: logs/sub-01.log
+    jobid: 2
+    reason: Missing output files: sub-01/result.txt
+    wildcards: sub=sub-01
+    resources: tmpdir=/tmp
+[Fri Dec 18 09:06:04 2026]
+localrule subject:
+    output: sub-02/result.txt
+    log: logs/sub-02.log
+    jobid: 3
+    reason: Missing output files: sub-02/result.txt
+    wildcards: sub=sub-02
+    resources: tmpdir=/tmp
+[Fri Dec 18 09:06:26 2026]
+Finished jobid: 3 (Rule: subject)
+1 of 4 steps (25%) done
+[Fri Dec 18 09:06:26 2026]
+Finished jobid: 2 (Rule: subject)
+2 of 4 steps (50%) done
+Select jobs to execute...
+Execute 1 jobs...
+
+[Fri Dec 18 09:06:26 2026]
+localrule summary:
+    input: sub-01/result.txt, sub-02/result.txt
+    output: summary.txt
+    jobid: 1
+    reason: Missing output files: summary.txt; Input files updated by another job: sub-01/result.txt, sub-02/result.txt
+    resources: tmpdir=/tmp
+[Fri Dec 18 09:06:26 2026]
+Finished jobid: 1 (Rule: summary)
+3 of 4 steps (75%) done
+Select jobs to execute...
+Execute 1 jobs...
+
+[Fri Dec 18 09:06:26 2026]
+localrule all:
+    input: summary.txt
+    jobid: 0
+    reason: Input files updated by another job: summary.txt
+    resources: tmpdir=/tmp
+[Fri Dec 18 09:06:26 2026]
+Finished jobid: 0 (Rule: all)
+4 of 4 steps (100%) done
+Complete log(s): /nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/state/runs/r-20261218-090556-a3d4/events.ndjson, /nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/out1/.snakemake/log/2026-12-18T090603.634969.snakemake.log
+Elapsed time: 0:00:23.040596

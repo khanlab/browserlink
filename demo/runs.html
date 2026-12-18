@@ -13,8 +13,11 @@
            background: #fff; border-bottom: 1px solid var(--line); }
   header h1 { font-size: 1.1em; margin: 0; }
   #status { color: var(--muted); }
-  #status.ok::before { content: "● "; color: var(--ok); }
-  #status.bad::before { content: "● "; color: var(--bad); }
+  .pill { display: inline-block; border: 1px solid var(--line); border-radius: 999px;
+          padding: .1em .2em .1em .7em; margin-right: .3em; color: var(--fg); }
+  .pill.ok::before { content: "● "; color: var(--ok); }
+  .pill.bad::before { content: "● "; color: var(--bad); }
+  .pill button.x { background: none; border: 0; color: var(--muted); padding: 0 .4em; margin: 0; }
   main { display: grid; grid-template-columns: minmax(320px, 420px) 1fr; gap: 1em; padding: 1em 1.2em; }
   section { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: .8em 1em; }
   h2 { font-size: 1em; margin: 0 0 .6em; }
@@ -54,6 +57,8 @@
 <main>
   <section>
     <h2>New run</h2>
+    <label for="target">Run on (the queue buttons act on this helper too)</label>
+    <select id="target"></select>
     <label for="input">Input folder (BIDS)</label>
     <input id="input" placeholder="/data/bids" autocomplete="off">
     <label for="output">Output folder</label>

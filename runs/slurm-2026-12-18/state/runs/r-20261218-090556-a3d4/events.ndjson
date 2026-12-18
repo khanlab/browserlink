@@ -1,0 +1,35 @@
+{"t": "2026-12-18T09:05:57.029-05:00", "type": "state", "state": "queued"}
+{"t": "2026-12-18T09:05:57.033-05:00", "type": "note", "message": "warning: no dataset_description.json: not a BIDS dataset?"}
+{"t": "2026-12-18T09:05:57.035-05:00", "type": "state", "state": "running"}
+{"t": "2026-12-18T09:06:04.408-05:00", "type": "log", "level": "INFO", "message": "Assuming unrestricted shared filesystem usage."}
+{"t": "2026-12-18T09:06:04.435-05:00", "type": "log", "level": "INFO", "message": "Building DAG of jobs..."}
+{"t": "2026-12-18T09:06:04.458-05:00", "type": "log", "level": "INFO", "message": "Using shell: /usr/bin/bash"}
+{"t": "2026-12-18T09:06:04.459-05:00", "type": "plan", "jobs": {"subject": 2, "summary": 1, "all": 1}, "total": 4}
+{"t": "2026-12-18T09:06:04.459-05:00", "type": "log", "level": "INFO", "message": "Select jobs to execute..."}
+{"t": "2026-12-18T09:06:04.560-05:00", "type": "step", "step": "subject", "status": "start"}
+{"t": "2026-12-18T09:06:04.560-05:00", "type": "job", "jobid": 2, "rule": "subject", "status": "start", "wildcards": {"sub": "sub-01"}}
+{"t": "2026-12-18T09:06:04.569-05:00", "type": "job", "jobid": 3, "rule": "subject", "status": "start", "wildcards": {"sub": "sub-02"}}
+{"t": "2026-12-18T09:06:26.624-05:00", "type": "job", "jobid": 3, "rule": "subject", "status": "end"}
+{"t": "2026-12-18T09:06:26.624-05:00", "type": "progress", "step": "subject", "done": 1, "total": 2, "unit": "jobs"}
+{"t": "2026-12-18T09:06:26.625-05:00", "type": "progress", "done": 1, "total": 4, "unit": "jobs"}
+{"t": "2026-12-18T09:06:26.633-05:00", "type": "job", "jobid": 2, "rule": "subject", "status": "end"}
+{"t": "2026-12-18T09:06:26.633-05:00", "type": "progress", "step": "subject", "done": 2, "total": 2, "unit": "jobs"}
+{"t": "2026-12-18T09:06:26.633-05:00", "type": "step", "step": "subject", "status": "end", "seconds": 22.1}
+{"t": "2026-12-18T09:06:26.633-05:00", "type": "progress", "done": 2, "total": 4, "unit": "jobs"}
+{"t": "2026-12-18T09:06:26.633-05:00", "type": "log", "level": "INFO", "message": "Select jobs to execute..."}
+{"t": "2026-12-18T09:06:26.644-05:00", "type": "step", "step": "summary", "status": "start"}
+{"t": "2026-12-18T09:06:26.644-05:00", "type": "job", "jobid": 1, "rule": "summary", "status": "start"}
+{"t": "2026-12-18T09:06:26.670-05:00", "type": "job", "jobid": 1, "rule": "summary", "status": "end"}
+{"t": "2026-12-18T09:06:26.670-05:00", "type": "progress", "step": "summary", "done": 1, "total": 1, "unit": "jobs"}
+{"t": "2026-12-18T09:06:26.670-05:00", "type": "step", "step": "summary", "status": "end", "seconds": 0.0}
+{"t": "2026-12-18T09:06:26.671-05:00", "type": "progress", "done": 3, "total": 4, "unit": "jobs"}
+{"t": "2026-12-18T09:06:26.671-05:00", "type": "log", "level": "INFO", "message": "Select jobs to execute..."}
+{"t": "2026-12-18T09:06:26.679-05:00", "type": "step", "step": "all", "status": "start"}
+{"t": "2026-12-18T09:06:26.679-05:00", "type": "job", "jobid": 0, "rule": "all", "status": "start"}
+{"t": "2026-12-18T09:06:26.679-05:00", "type": "job", "jobid": 0, "rule": "all", "status": "end"}
+{"t": "2026-12-18T09:06:26.679-05:00", "type": "progress", "step": "all", "done": 1, "total": 1, "unit": "jobs"}
+{"t": "2026-12-18T09:06:26.680-05:00", "type": "step", "step": "all", "status": "end", "seconds": 0.0}
+{"t": "2026-12-18T09:06:26.680-05:00", "type": "progress", "done": 4, "total": 4, "unit": "jobs"}
+{"t": "2026-12-18T09:06:26.680-05:00", "type": "log", "level": "INFO", "message": "Complete log(s): /nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/state/runs/r-20261218-090556-a3d4/events.ndjson, /nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/out1/.snakemake/log/2026-12-18T090603.634969.snakemake.log"}
+{"t": "2026-12-18T09:06:26.680-05:00", "type": "log", "level": "INFO", "message": "Elapsed time: 0:00:23.040596"}
+{"t": "2026-12-18T09:06:26.687-05:00", "type": "state", "state": "done"}

@@ -1,0 +1,65 @@
+{
+ "id": "r-20261218-090712-b273",
+ "order": 2,
+ "state": "done",
+ "request": {
+  "input": "/nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/bids",
+  "output": "/nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/out2"
+ },
+ "fields": {
+  "input": "/nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/bids",
+  "output": "/nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/out2",
+  "analysis_level": "participant",
+  "args": []
+ },
+ "claims": [
+  "/nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/out2"
+ ],
+ "app_version": "fake-app 0.4.2",
+ "argv": [
+  "/nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/bin/fakeapp",
+  "/nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/bids",
+  "/nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/out2",
+  "participant",
+  "--cores",
+  "all",
+  "--logger",
+  "browserlink",
+  "--logger-browserlink-file",
+  "/nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/state/runs/r-20261218-090712-b273/events.ndjson"
+ ],
+ "command": [
+  "fakeapp",
+  "/nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/bids",
+  "/nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/out2",
+  "participant",
+  "--cores",
+  "all",
+  "--logger",
+  "browserlink",
+  "--logger-browserlink-file",
+  "/nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/state/runs/r-20261218-090712-b273/events.ndjson"
+ ],
+ "executor": "slurm",
+ "created": "2026-12-18T14:07:12Z",
+ "started": "2026-12-18T14:07:12Z",
+ "finished": "2026-12-18T14:09:20Z",
+ "pid": null,
+ "pid_token": null,
+ "exit_code": 0,
+ "error": null,
+ "slurm_job": "363656",
+ "sbatch": [
+  "sbatch",
+  "--parsable",
+  "--job-name=browserlink-r-20261218-090712-b273",
+  "--output=/nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/state/runs/r-20261218-090712-b273/output.log",
+  "--chdir=/nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/state/runs/r-20261218-090712-b273",
+  "--export=ALL",
+  "--partition=hx",
+  "--time=00:15:00",
+  "--mem=2G",
+  "--cpus-per-task=2",
+  "/nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/state/runs/r-20261218-090712-b273/job.sh"
+ ]
+}

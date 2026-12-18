@@ -1,0 +1,26 @@
+{"t": "2026-12-18T09:09:28.774-05:00", "type": "state", "state": "queued"}
+{"t": "2026-12-18T09:09:28.778-05:00", "type": "note", "message": "warning: no dataset_description.json: not a BIDS dataset?"}
+{"t": "2026-12-18T09:09:28.780-05:00", "type": "state", "state": "running"}
+{"t": "2026-12-18T09:09:31.101-05:00", "type": "log", "level": "INFO", "message": "Assuming unrestricted shared filesystem usage."}
+{"t": "2026-12-18T09:09:31.160-05:00", "type": "log", "level": "INFO", "message": "Building DAG of jobs..."}
+{"t": "2026-12-18T09:09:31.182-05:00", "type": "log", "level": "INFO", "message": "Using shell: /usr/bin/bash"}
+{"t": "2026-12-18T09:09:31.184-05:00", "type": "plan", "jobs": {"subject": 2, "summary": 1, "all": 1}, "total": 4}
+{"t": "2026-12-18T09:09:31.184-05:00", "type": "log", "level": "INFO", "message": "Select jobs to execute..."}
+{"t": "2026-12-18T09:09:31.194-05:00", "type": "step", "step": "subject", "status": "start"}
+{"t": "2026-12-18T09:09:31.195-05:00", "type": "job", "jobid": 2, "rule": "subject", "status": "start", "wildcards": {"sub": "sub-01"}}
+{"t": "2026-12-18T09:09:31.201-05:00", "type": "job", "jobid": 3, "rule": "subject", "status": "start", "wildcards": {"sub": "sub-02"}}
+{"t": "2026-12-18T09:09:58.109-05:00", "type": "log", "level": "INFO", "message": "Will exit after finishing currently running jobs (scheduler)."}
+{"t": "2026-12-18T09:09:58.118-05:00", "type": "job", "jobid": 3, "rule": "subject", "status": "failed"}
+{"t": "2026-12-18T09:09:58.118-05:00", "type": "step", "step": "subject", "status": "failed", "seconds": 26.9, "error": "error in rule subject (job 3); log: logs/sub-02.log"}
+{"t": "2026-12-18T09:09:58.118-05:00", "type": "log", "level": "ERROR", "message": "Error in rule subject, jobid: 3"}
+{"t": "2026-12-18T09:09:58.119-05:00", "type": "job", "jobid": 2, "rule": "subject", "status": "failed"}
+{"t": "2026-12-18T09:09:58.119-05:00", "type": "step", "step": "subject", "status": "failed", "seconds": 26.9, "error": "error in rule subject (job 2); log: logs/sub-01.log"}
+{"t": "2026-12-18T09:09:58.119-05:00", "type": "log", "level": "ERROR", "message": "Error in rule subject, jobid: 2"}
+{"t": "2026-12-18T09:09:58.134-05:00", "type": "log", "level": "INFO", "message": "Will exit after finishing currently running jobs (scheduler)."}
+{"t": "2026-12-18T09:09:58.145-05:00", "type": "log", "level": "INFO", "message": "Will exit after finishing currently running jobs (scheduler)."}
+{"t": "2026-12-18T09:09:58.145-05:00", "type": "log", "level": "INFO", "message": "Shutting down, this might take some time."}
+{"t": "2026-12-18T09:09:58.153-05:00", "type": "log", "level": "INFO", "message": "Complete log(s): /nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/state/runs/r-20261218-090928-c15c/events.ndjson, /nfs/khan/trainees/akhan488/apps/browserlink/runs/slurm-2026-12-18/out3/.snakemake/log/2026-12-18T090930.926663.snakemake.log"}
+{"t": "2026-12-18T09:09:58.154-05:00", "type": "log", "level": "INFO", "message": "Elapsed time: 0:00:27.222441"}
+{"t": "2026-12-18T09:09:58.270-05:00", "type": "log", "level": "ERROR", "message": "WorkflowError:\nAt least one job did not complete successfully."}
+{"t": "2026-12-18T09:09:58.270-05:00", "type": "state", "state": "failed", "error": "error in rule subject (job 3); log: logs/sub-02.log"}
+{"t": "2026-12-18T09:10:13.999-05:00", "type": "state", "state": "cancelled"}

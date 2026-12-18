@@ -28,3 +28,21 @@ Notes:
   afterwards: the executor polls every second for 10 s after scancel.
 - The desktop .venv (/usr/bin/python3.12) also works on the login node, which has
   the same Python 3.12.3.
+
+## Demo page with two helpers (2d)
+
+`scripts/demo_e2e.py` (headless Chromium) runs two helpers:
+- helper 1 on a port;
+- helper 2 on a Unix socket, reached with `browserlink connect` through the fake ssh
+  in tests/fakebin.
+
+All checks pass:
+- both pills are shown;
+- a run on helper 2 is chosen with "Run on" and finishes as done;
+- the runs of both helpers are merged in the list;
+- forgetting a helper (×) drops its runs.
+
+The screenshot is demo-two-helpers.png.
+
+Opening a second helper's link in the same tab only changes the hash, so the page
+listens for `hashchange` (found by the e2e).

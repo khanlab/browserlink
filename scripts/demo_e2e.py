@@ -1,5 +1,7 @@
-"""End to end: the demo page (demo/runs.html) + a helper running the fake
-snakebids app (tests/fake_snakebids_app.py), in headless Chromium.
+"""End to end: the demo page (demo/runs.html) + two helpers running the fake
+snakebids app (tests/fake_snakebids_app.py), in headless Chromium. The second
+helper serves on a Unix socket and is reached with `browserlink connect`
+through a fake ssh (tests/fakebin/ssh), as a helper on a cluster would be.
 
     python scripts/demo_e2e.py [--work DIR]
 
@@ -62,34 +64,56 @@ def main() -> int:
         "--site-url", f"{origin}/runs.html", "--app", app, "--app-arg=--cores",
         "--app-arg=1",
     ]  # fmt: skip
-    helper = subprocess.Popen(
-        cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env
-    )
-    link = None
-    lines = []
-    for line in helper.stdout:
-        lines.append(line)
-        m = re.search(r"(http://localhost:\d+/runs\.html#\S+)", line)
-        if m:
-            link = m.group(1)
-            break
-    if link is None:
-        helper.kill()
-        print("".join(lines))
-        return 1
-    threading.Thread(target=lambda: [None for _ in helper.stdout], daemon=True).start()
+    procs = []
     try:
+        helper, link = start(cmd, env, procs)
+        # helper 2: a Unix socket, its connection file under home2 (the "remote" home)
+        home2 = work / "home2"
+        sock = Path(tempfile.mkdtemp(prefix="bl-", dir="/tmp")) / "h2.sock"
+        env2 = dict(env, XDG_STATE_HOME=str(home2 / ".local" / "state"))
+        i = cmd.index("--port")
+        cmd2 = cmd[:i] + ["--socket", str(sock), "--state-dir", str(work / "s2")]
+        cmd2 += cmd[i + 2 :]
+        start(cmd2, env2, procs, pattern=r"listening on")
+        env3 = dict(
+            env,
+            PATH=f"{ROOT / 'tests' / 'fakebin'}{os.pathsep}{env['PATH']}",
+            FAKE_SSH_HOME=str(home2),
+            FAKE_PYTHON=sys.executable,
+        )
+        tunnel = [sys.executable, "-m", "browserlink.cli", "connect", "cluster",
+                  "--port", str(free_port())]  # fmt: skip
+        _, link2 = start(tunnel, env3, procs)
         r = subprocess.run(
             ["node", str(ROOT / "demo" / "e2e.mjs"), link, str(bids),
-             str(work / "out"), str(work / "shots")],
+             str(work / "out"), str(work / "shots"), link2],
             env=env,
         )  # fmt: skip
         return r.returncode
     finally:
-        helper.terminate()
-        helper.wait(30)
+        for proc in reversed(procs):
+            proc.terminate()
+            proc.wait(30)
         site.shutdown()
         print(f"work folder: {work}")
+
+
+def start(cmd, env, procs, pattern=r"(http://localhost:\d+/runs\.html#\S+)"):
+    """Start cmd; wait for a line matching pattern; return (proc, group 1 or line)."""
+    proc = subprocess.Popen(
+        cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env
+    )
+    procs.append(proc)
+    lines = []
+    for line in proc.stdout:
+        lines.append(line)
+        m = re.search(pattern, line)
+        if m:
+            threading.Thread(
+                target=lambda: [None for _ in proc.stdout], daemon=True
+            ).start()
+            return proc, (m.group(1) if m.groups() else line)
+    raise SystemExit("".join(lines) + f"\n{cmd[3]}: no line matching {pattern}")
 
 
 if __name__ == "__main__":
