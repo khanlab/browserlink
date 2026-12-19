@@ -1,8 +1,12 @@
 name: release
 
 # Push a tag vX.Y.Z (both packages at version X.Y.Z): tests, build, then publish
-# browserlink and snakemake-logger-plugin-browserlink to PyPI (trusted
-# publishing, environment "pypi") and make a GitHub release.
+# to PyPI with trusted publishing and make a GitHub release.
+#
+# Each package has its own GitHub environment, because PyPI allows only one
+# pending publisher per (repository, workflow, environment):
+#   browserlink                          -> environment "pypi"
+#   snakemake-logger-plugin-browserlink  -> environment "pypi-plugin"
 
 on:
   push:
@@ -26,16 +30,36 @@ jobs:
       - run: python scripts/check_versions.py "$GITHUB_REF_NAME"
       - run: pip install build twine
       - run: |
-          python -m build --outdir dist .
-          python -m build --outdir dist plugins/snakemake-logger-plugin-browserlink
-          twine check --strict dist/*
+          python -m build --outdir dist/core .
+          python -m build --outdir dist/plugin plugins/snakemake-logger-plugin-browserlink
+          twine check --strict dist/core/* dist/plugin/*
       - uses: actions/upload-artifact@v4
         with:
-          name: dist
+          name: dist-core
+          path: dist/core
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-plugin
+          path: dist/plugin
+
+  pypi-plugin:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi-plugin
+      url: https://pypi.org/project/snakemake-logger-plugin-browserlink/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist-plugin
           path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
 
   pypi:
-    needs: build
+    # after the plugin, which browserlink[snakemake] depends on
+    needs: pypi-plugin
     runs-on: ubuntu-latest
     environment:
       name: pypi
@@ -45,7 +69,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: dist
+          name: dist-core
           path: dist
       - uses: pypa/gh-action-pypi-publish@release/v1
 
@@ -57,7 +81,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: dist
+          pattern: dist-*
+          merge-multiple: true
           path: dist
       - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --generate-notes
         env:
