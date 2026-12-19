@@ -86,7 +86,12 @@ jobs:
             done
           fi
           uv venv /tmp/venv
-          uv pip install --python /tmp/venv/bin/python dist/plugin/*.whl "$(ls dist/core/*.whl)[snakemake]"
+          core="$(ls dist/core/*.whl)"
+          # on a release both have the tag's version, so the [snakemake] extra
+          # (plugin >= its minimum) resolves to the plugin built here; a PR build
+          # is 0.0.1.devN, which is below that minimum
+          if [[ "${{ needs.version.outputs.release }}" == true ]]; then core="$core[snakemake]"; fi
+          uv pip install --python /tmp/venv/bin/python dist/plugin/*.whl "$core"
           /tmp/venv/bin/browserlink --version
           /tmp/venv/bin/browserlink adapters
 
