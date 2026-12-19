@@ -25,6 +25,8 @@ from browserlink import server as serve_server
 from browserlink.executors import LocalExecutor, SlurmExecutor, from_config
 
 HERE = Path(__file__).resolve().parent
+# Unix sockets, the fake slurm (bash, process groups) and the fake ssh
+posix = pytest.mark.skipif(os.name == "nt", reason="POSIX only")
 FAKEBIN = HERE / "fakebin"
 
 
@@ -70,6 +72,7 @@ def socket_helper(tmp, sock):
 # ---- Unix socket ------------------------------------------------------------------
 
 
+@posix
 def test_unix_socket_serving(no_user_config, short_dir):
     sock = short_dir / "h.sock"
     srv = socket_helper(no_user_config, sock)
@@ -93,6 +96,7 @@ def test_unix_socket_serving(no_user_config, short_dir):
     assert not sock.exists()
 
 
+@posix
 def test_unix_socket_stale_file_replaced(no_user_config, short_dir):
     sock = short_dir / "h.sock"
     s = socket.socket(socket.AF_UNIX)
@@ -118,7 +122,7 @@ def test_config_executor_keys(no_user_config):
             "state_dir": "~/x",
         }
     )
-    assert cfg["state_dir"] == os.path.expanduser("~/x")
+    assert cfg["state_dir"] == os.path.abspath(os.path.expanduser("~/x"))
     assert isinstance(from_config(cfg), SlurmExecutor)
     assert isinstance(from_config({"executor": "local"}), LocalExecutor)
     for bad in (
@@ -197,6 +201,7 @@ def submit(m, tmp_path):
     return m.submit(m.adapter.prepare(req, None, {}))["id"]
 
 
+@posix
 def test_slurm_run_done(no_user_config, fake_slurm, tmp_path):
     m = slurm_manager(tmp_path / "state")
     m.load()
@@ -211,6 +216,7 @@ def test_slurm_run_done(no_user_config, fake_slurm, tmp_path):
     m.shutdown()
 
 
+@posix
 def test_slurm_run_failed(no_user_config, fake_slurm, tmp_path):
     m = slurm_manager(tmp_path / "state", FAKE_TOOL_EXIT=3)
     m.load()
@@ -220,6 +226,7 @@ def test_slurm_run_failed(no_user_config, fake_slurm, tmp_path):
     m.shutdown()
 
 
+@posix
 def test_slurm_submit_error(no_user_config, fake_slurm, tmp_path, monkeypatch):
     m = slurm_manager(tmp_path / "state", FAKE_SBATCH_FAIL=1)
     m.load()
@@ -228,6 +235,7 @@ def test_slurm_submit_error(no_user_config, fake_slurm, tmp_path, monkeypatch):
     assert v["state"] == "failed" and "invalid partition" in v["error"], v
 
 
+@posix
 def test_slurm_cancel(no_user_config, fake_slurm, tmp_path):
     # a long poll: the cancel itself makes the executor check again soon
     m = slurm_manager(tmp_path / "state", poll=120, FAKE_TOOL_SLEEP=60)
@@ -241,6 +249,7 @@ def test_slurm_cancel(no_user_config, fake_slurm, tmp_path):
     assert (fake_slurm / "1000.cancelled").exists()
 
 
+@posix
 def test_slurm_runs_outlive_helper(no_user_config, fake_slurm, tmp_path):
     m = slurm_manager(tmp_path / "state", FAKE_TOOL_SLEEP=2)
     m.load()
@@ -257,6 +266,7 @@ def test_slurm_runs_outlive_helper(no_user_config, fake_slurm, tmp_path):
 # ---- connect ---------------------------------------------------------------------
 
 
+@posix
 def test_connect_through_fake_ssh(no_user_config, short_dir, monkeypatch):
     home = no_user_config / "home"
     monkeypatch.setenv("XDG_STATE_HOME", str(home / ".local" / "state"))

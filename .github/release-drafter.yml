@@ -1,0 +1,47 @@
+# Release notes and the next version of browserlink and
+# snakemake-logger-plugin-browserlink (released together, tags v<version>).
+name-template: 'browserlink $RESOLVED_VERSION'
+tag-template: 'v$RESOLVED_VERSION'
+tag-prefix: 'v'
+filter-by-commitish: true
+
+template: |
+  ## Changes
+
+  $CHANGES
+
+  **Install:** `pip install "browserlink[snakemake]==$RESOLVED_VERSION"` (the helper and the Snakemake logger plugin)
+categories:
+  - title: '🚀 Features'
+    labels:
+      - 'breaking'
+      - 'enhancement'
+  - title: '🐛 Bug Fixes'
+    labels:
+      - 'bug'
+  - title: '🧰 Maintenance'
+    labels:
+      - 'maintenance'
+      - 'test'
+  - title: '📝 Documentation'
+    labels:
+      - 'documentation'
+
+exclude-labels:
+  - skip_changelog
+
+change-template: '- $TITLE @$AUTHOR (#$NUMBER)'
+change-title-escapes: '\<*_&'
+
+version-resolver:
+  minor:
+    labels:
+      - 'breaking'
+      - 'enhancement'
+  patch:
+    labels:
+      - 'maintenance'
+      - 'bug'
+      - 'test'
+      - 'documentation'
+  default: patch

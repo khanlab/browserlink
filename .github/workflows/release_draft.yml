@@ -1,0 +1,26 @@
+# Keeps a draft release up to date: after every push to main, release-drafter
+# lists the merged PRs and proposes the next version from their labels
+# (enhancement/breaking: minor, otherwise patch). Edit the draft on GitHub
+# (notes, version in the title and tag) and publish it: that starts
+# release.yml. See RELEASING.md.
+name: release draft
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create/update the draft release
+      pull-requests: read
+    steps:
+      - uses: release-drafter/release-drafter@v6
+        with:
+          commitish: main
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

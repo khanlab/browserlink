@@ -79,6 +79,8 @@ def main() -> int:
             env,
             PATH=f"{ROOT / 'tests' / 'fakebin'}{os.pathsep}{env['PATH']}",
             FAKE_SSH_HOME=str(home2),
+            # the "remote" shell's environment, as helper 2 has it
+            XDG_STATE_HOME=env2["XDG_STATE_HOME"],
             FAKE_PYTHON=sys.executable,
         )
         tunnel = [sys.executable, "-m", "browserlink.cli", "connect", "cluster",

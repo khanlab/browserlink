@@ -8,7 +8,15 @@ and its security model.
 
 from __future__ import annotations
 
-__version__ = "0.1.0.dev0"
+try:  # written by hatch-vcs from the git tags at install or build time
+    from ._version import __version__
+except ImportError:  # pragma: no cover - a source tree that was never installed
+    from importlib.metadata import PackageNotFoundError, version
+
+    try:
+        __version__ = version("browserlink")
+    except PackageNotFoundError:
+        __version__ = "0.0.0"
 
 import signal
 import sys

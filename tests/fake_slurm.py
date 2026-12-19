@@ -29,6 +29,11 @@ def alive(pid):
     try:
         with open(f"/proc/{pid}/stat") as f:
             return f.read().split(")")[-1].split()[0] != "Z"
+    except FileNotFoundError:  # no /proc (macOS)
+        st = subprocess.run(
+            ["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True
+        )
+        return st.stdout.strip()[:1] not in ("", "Z")
     except OSError:
         return False
 

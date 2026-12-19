@@ -93,6 +93,8 @@ class HelperServer(ThreadingHTTPServer):
         self._gpus_lock = threading.Lock()
         self._update_thread = None
         if socket_path:
+            if not hasattr(socket, "AF_UNIX"):
+                raise OSError("--socket needs Unix sockets (not on this system)")
             self.address_family = socket.AF_UNIX
             super().__init__(socket_path, Handler)
         else:
