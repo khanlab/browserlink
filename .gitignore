@@ -7,3 +7,4 @@ node_modules/
 runs/*/out*/
 runs/*/state/
 runs/*/bids/
+src/browserlink/_version.py

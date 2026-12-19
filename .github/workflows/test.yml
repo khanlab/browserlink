@@ -20,10 +20,6 @@ jobs:
       - uses: astral-sh/ruff-action@v3
         with:
           args: format --check
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: python scripts/check_versions.py
 
   core:
     name: core (${{ matrix.os }}, py${{ matrix.python }})

@@ -1,38 +1,95 @@
+# Builds and publishes browserlink and snakemake-logger-plugin-browserlink when
+# a v<version> release is published on GitHub, usually the draft kept up to date
+# by release_draft.yml (see RELEASING.md). It
+#   1. runs the tests on the tag;
+#   2. builds both packages (hatch-vcs takes the version from the tag), checks
+#      the version and that they install, and attaches them to the release;
+#   3. uploads them to PyPI with trusted publishing. Each package has its own
+#      environment, because PyPI allows only one pending publisher per
+#      (repository, workflow, environment):
+#        snakemake-logger-plugin-browserlink -> "pypi-plugin" (first:
+#          browserlink[snakemake] depends on it)
+#        browserlink                         -> "pypi"
+# The release notes are left as written. Pull requests that change the
+# packaging only build (no release, no upload).
 name: release
-
-# Push a tag vX.Y.Z (both packages at version X.Y.Z): tests, build, then publish
-# to PyPI with trusted publishing and make a GitHub release.
-#
-# Each package has its own GitHub environment, because PyPI allows only one
-# pending publisher per (repository, workflow, environment):
-#   browserlink                          -> environment "pypi"
-#   snakemake-logger-plugin-browserlink  -> environment "pypi-plugin"
-
 on:
-  push:
-    tags: ["v*"]
+  release:
+    types: [published]
+  pull_request:
+    paths:
+      - "pyproject.toml"
+      - "plugins/snakemake-logger-plugin-browserlink/pyproject.toml"
+      - ".github/workflows/release.yml"
 
 permissions:
   contents: read
 
 jobs:
+  version:
+    if: >-
+      github.event_name == 'pull_request' ||
+      startsWith(github.event.release.tag_name, 'v')
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      release: ${{ steps.version.outputs.release }}
+    steps:
+      - name: Version from the release tag
+        id: version
+        shell: bash
+        run: |
+          if [[ "${{ github.event_name }}" == release ]]; then
+            tag="${{ github.event.release.tag_name }}"
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+            echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+            echo "release=true" >> "$GITHUB_OUTPUT"
+            echo "releasing $tag"
+          else
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          fi
+
   test:
+    needs: version
+    if: needs.version.outputs.release == 'true'
     uses: ./.github/workflows/test.yml
 
-  build:
-    needs: test
+  dist:
+    needs: version
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+        with:
+          ref: ${{ needs.version.outputs.tag || github.sha }}
+          fetch-depth: 0 # hatch-vcs needs the tags
+
+      - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.12"
-      - run: python scripts/check_versions.py "$GITHUB_REF_NAME"
-      - run: pip install build twine
-      - run: |
-          python -m build --outdir dist/core .
-          python -m build --outdir dist/plugin plugins/snakemake-logger-plugin-browserlink
-          twine check --strict dist/core/* dist/plugin/*
+
+      - name: Build both packages
+        run: |
+          uv build --out-dir dist/core .
+          uv build --out-dir dist/plugin plugins/snakemake-logger-plugin-browserlink
+          uvx twine check --strict dist/core/* dist/plugin/*
+          ls dist/*
+
+      - name: Check the version and that the wheels install
+        shell: bash
+        run: |
+          if [[ "${{ needs.version.outputs.release }}" == true ]]; then
+            v="${{ needs.version.outputs.version }}"
+            for w in "dist/core/browserlink-$v-py3-none-any.whl" \
+                     "dist/plugin/snakemake_logger_plugin_browserlink-$v-py3-none-any.whl"; do
+              test -f "$w" || { echo "::error::$w missing: built version does not match the tag ${{ needs.version.outputs.tag }}"; exit 1; }
+            done
+          fi
+          uv venv /tmp/venv
+          uv pip install --python /tmp/venv/bin/python dist/plugin/*.whl "$(ls dist/core/*.whl)[snakemake]"
+          /tmp/venv/bin/browserlink --version
+          /tmp/venv/bin/browserlink adapters
+
       - uses: actions/upload-artifact@v4
         with:
           name: dist-core
@@ -42,12 +99,30 @@ jobs:
           name: dist-plugin
           path: dist/plugin
 
+  attach:
+    needs: [version, test, dist]
+    if: needs.version.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # attach files to the release
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: dist
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ needs.version.outputs.tag }}" --clobber dist/* --repo "$GITHUB_REPOSITORY"
+
   pypi-plugin:
-    needs: build
+    needs: [version, test, dist]
+    if: needs.version.outputs.release == 'true'
     runs-on: ubuntu-latest
     environment:
       name: pypi-plugin
-      url: https://pypi.org/project/snakemake-logger-plugin-browserlink/
+      url: https://pypi.org/p/snakemake-logger-plugin-browserlink
     permissions:
       id-token: write
     steps:
@@ -58,12 +133,12 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@release/v1
 
   pypi:
-    # after the plugin, which browserlink[snakemake] depends on
-    needs: pypi-plugin
+    needs: [version, pypi-plugin]
+    if: needs.version.outputs.release == 'true'
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/project/browserlink/
+      url: https://pypi.org/p/browserlink
     permissions:
       id-token: write
     steps:
@@ -72,18 +147,3 @@ jobs:
           name: dist-core
           path: dist
       - uses: pypa/gh-action-pypi-publish@release/v1
-
-  github-release:
-    needs: pypi
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: dist-*
-          merge-multiple: true
-          path: dist
-      - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --generate-notes
-        env:
-          GH_TOKEN: ${{ github.token }}

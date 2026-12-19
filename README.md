@@ -14,19 +14,6 @@ another machine (ssh tunnel to a Unix socket) and runs on slurm.
 
 ## Releasing
 
-Both packages are released together with the same version:
-
-1. Set the version in `src/browserlink/__init__.py` and
-   `plugins/snakemake-logger-plugin-browserlink/pyproject.toml`.
-   `python scripts/check_versions.py` checks they match.
-2. Merge that change, then tag it: `git tag vX.Y.Z && git push origin vX.Y.Z`.
-
-The release workflow then runs the tests and builds both packages. It publishes
-them to PyPI with trusted publishing and makes a GitHub release. Each package
-has its own GitHub environment, because PyPI allows only one pending publisher
-per repository, workflow and environment:
-
-| PyPI project | workflow | environment |
-|---|---|---|
-| `browserlink` | `release.yml` | `pypi` |
-| `snakemake-logger-plugin-browserlink` | `release.yml` | `pypi-plugin` |
+Both packages are released together, with the version from a `v<version>` git
+tag. Publishing a GitHub release (usually the draft that release-drafter keeps
+up to date) builds them and uploads them to PyPI. See [RELEASING.md](RELEASING.md).

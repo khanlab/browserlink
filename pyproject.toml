@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling", "hatch-vcs"]
 build-backend = "hatchling.build"
 
 [project]
@@ -26,8 +26,14 @@ snakemake = "browserlink.adapters.snakemake:SnakemakeAdapter"
 snakemake = ["snakemake-logger-plugin-browserlink>=0.1.0"]
 test = ["pytest>=8"]
 
+# The version comes from the git tags (v<version>), set by publishing a GitHub
+# release (see RELEASING.md); between releases it is like 0.1.1.dev3+g1234abc.
 [tool.hatch.version]
-path = "src/browserlink/__init__.py"
+source = "vcs"
+raw-options = { tag_regex = "^v(?P<version>[0-9][^+]*)$", git_describe_command = ["git", "describe", "--dirty", "--tags", "--long", "--match", "v[0-9]*"], fallback_version = "0.0.0" }
+
+[tool.hatch.build.hooks.vcs]
+version-file = "src/browserlink/_version.py"
 
 [tool.hatch.build.targets.sdist]
 # the plugin is its own package; runs/ holds test notes and screenshots
