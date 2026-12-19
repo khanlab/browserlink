@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>browserlink</title>
+<script>
+  // keep a helper link's fragment (#helper=...&token=...) when redirecting
+  location.replace("runs.html" + location.search + location.hash);
+</script>
+<meta http-equiv="refresh" content="0; url=runs.html">
+</head>
+<body><a href="runs.html">browserlink runs</a></body>
+</html>

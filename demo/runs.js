@@ -146,6 +146,7 @@ function renderHelpers() {
   });
   $("status").innerHTML = pills.join(" ") ||
     "not connected: open the link a helper printed";
+  $("help").hidden = helpers.some((h) => h.ok);
   for (const b of $("status").querySelectorAll("button.x")) {
     b.onclick = () => {
       helpers.splice(Number(b.dataset.i), 1);

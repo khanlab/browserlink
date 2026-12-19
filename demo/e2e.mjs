@@ -27,10 +27,16 @@ const ok = (cond, what) => {
   if (!cond) failed++;
 };
 
+// without a helper: index.html leads to runs.html, which says how to start one
+await page.goto(new URL("./", link).href);
+await page.waitForURL(/runs\.html$/);
+ok(await page.isVisible("#help"), "no helper: the page says how to start one");
+
 await page.goto(link);
 await page.waitForSelector("#status .pill.ok", { timeout: 20000 });
 ok(true, "connected: " + (await page.textContent("#status")));
 ok(!page.url().includes("token="), "token removed from the address");
+ok(!(await page.isVisible("#help")), "connected: the help is hidden");
 
 await page.fill("#input", bids);
 await page.fill("#output", out);

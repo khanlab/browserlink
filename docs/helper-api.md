@@ -412,6 +412,11 @@ Settings (flags or serve.yaml):
 - `analysis_levels`: the levels a run may ask for. The default is
   `["participant"]`.
 
+The printed link opens the demo page at
+<https://www.khanlab.ca/browserlink/runs.html> (`demo/` in this repository,
+published from `main`). Use `--site-url` or `site_url:` for another page, e.g.
+`http://localhost:5173/runs.html` for `python -m http.server -d demo 5173`.
+
 A run is `APP INPUT OUTPUT LEVEL [app_args] [args] --logger browserlink
 --logger-browserlink-file EVENTS`, the snakebids command line.
 
