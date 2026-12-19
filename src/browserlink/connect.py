@@ -20,14 +20,15 @@ import sys
 import time
 from pathlib import Path
 
-from .config import state_dir
-
-#: connection files, relative to the remote home (state_dir() on Linux)
-REMOTE_HELPERS = ".local/state/browserlink/helpers"
+#: where connection files are, as a shell expression on the remote side
+REMOTE_HELPERS = '"${XDG_STATE_HOME:-$HOME/.local/state}"/browserlink/helpers'
 
 
 def helpers_dir() -> Path:
-    return state_dir("browserlink") / "helpers"
+    """``${XDG_STATE_HOME:-~/.local/state}/browserlink/helpers`` on every
+    system (also macOS), so `connect` finds it without knowing the remote OS."""
+    base = os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state"
+    return Path(base) / "browserlink" / "helpers"
 
 
 def default_socket(name: str) -> str:
@@ -73,7 +74,7 @@ def _ssh(host: str, opts: list[str]) -> list[str]:
 def remote_helpers(host: str, ssh_opts: list[str]) -> list[dict]:
     """The connection files on ``host`` (those whose helper still runs)."""
     script = (
-        f'for f in "$HOME"/{REMOTE_HELPERS}/*.json; do '
+        f"for f in {REMOTE_HELPERS}/*.json; do "
         '[ -f "$f" ] || continue; '
         'pid=$(sed -n \'s/.*"pid": *\\([0-9]*\\).*/\\1/p\' "$f"); '
         'if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then cat "$f"; echo; '
