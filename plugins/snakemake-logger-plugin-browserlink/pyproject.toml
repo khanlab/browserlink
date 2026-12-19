@@ -11,6 +11,10 @@ license = "MIT"
 requires-python = ">=3.11"
 dependencies = ["snakemake-interface-logger-plugins>=1.2,<3"]
 
+[project.urls]
+Homepage = "https://github.com/khanlab/browserlink"
+Issues = "https://github.com/khanlab/browserlink/issues"
+
 [project.optional-dependencies]
 test = ["pytest>=8", "snakemake>=9.5"]
 

@@ -11,6 +11,10 @@ license = "MIT"
 requires-python = ">=3.10"
 dependencies = ["pyyaml>=6"]
 
+[project.urls]
+Homepage = "https://github.com/khanlab/browserlink"
+Issues = "https://github.com/khanlab/browserlink/issues"
+
 [project.scripts]
 browserlink = "browserlink.cli:main"
 
@@ -19,7 +23,7 @@ snakemake = "browserlink.adapters.snakemake:SnakemakeAdapter"
 
 [project.optional-dependencies]
 # the logger plugin the snakemake adapter gives its runs
-snakemake = ["snakemake-logger-plugin-browserlink"]
+snakemake = ["snakemake-logger-plugin-browserlink>=0.1.0"]
 test = ["pytest>=8"]
 
 [tool.hatch.version]
