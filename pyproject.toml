@@ -29,6 +29,10 @@ test = ["pytest>=8"]
 [tool.hatch.version]
 path = "src/browserlink/__init__.py"
 
+[tool.hatch.build.targets.sdist]
+# the plugin is its own package; runs/ holds test notes and screenshots
+exclude = ["/runs", "/plugins", "/.github"]
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/browserlink"]
 
