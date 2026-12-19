@@ -122,7 +122,7 @@ def test_config_executor_keys(no_user_config):
             "state_dir": "~/x",
         }
     )
-    assert cfg["state_dir"] == os.path.expanduser("~/x")
+    assert cfg["state_dir"] == os.path.abspath(os.path.expanduser("~/x"))
     assert isinstance(from_config(cfg), SlurmExecutor)
     assert isinstance(from_config({"executor": "local"}), LocalExecutor)
     for bad in (
