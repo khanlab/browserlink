@@ -85,6 +85,23 @@ def plugin_dir(state: Path) -> Path | None:
     return root
 
 
+def printed_plan(text: str) -> dict | None:
+    """The plan from the job table a dry run prints, for a Snakemake without
+    logger plugins."""
+    lines = iter(text.splitlines())
+    if not any(line.strip() == "Job stats:" for line in lines):
+        done = "Nothing to be done" in text
+        return {"jobs": {}, "total": 0} if done else None
+    jobs = {}
+    for line in lines:
+        m = re.match(r"(\w+)\s+(\d+)(\s|$)", line)
+        if m and m[1] == "total":
+            return {"jobs": jobs, "total": int(m[2])}
+        if m:
+            jobs[m[1]] = int(m[2])
+    return None
+
+
 class SnakemakeAdapter(Adapter):
     name = "snakemake"
     serve_command = "browserlink serve --adapter snakemake"
@@ -400,6 +417,8 @@ class SnakemakeAdapter(Adapter):
                 ]
             if plan is None and self._logger_args(events):
                 plan = {"jobs": {}, "total": 0}
+            elif plan is None:
+                plan = printed_plan(p.stdout + "\n" + p.stderr)
             return plan, []
 
     def prepare(self, req: dict, roots, defaults: dict) -> dict:

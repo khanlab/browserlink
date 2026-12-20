@@ -27,6 +27,9 @@ const shown = (v) => (Array.isArray(v) ? v.join(" ") : String(v));
 const hasDefault = (o) =>
   o.default !== null && o.default !== undefined && o.default !== false && shown(o.default) !== "";
 
+// the help without argparse's "(default: x)": the form shows defaults itself
+const helpText = (o) => (o.help || "").replace(/\s*\(default: [^()]*\)\s*$/, "");
+
 // one option and its value ("" / [] / false: not set) as arguments
 export function optionArgs(o, value) {
   if (o.kind === "flag") return value ? [o.flag] : [];
@@ -73,7 +76,9 @@ export function renderForm(root, options, values, changed) {
         ...boxes.map((b) => el("label", {}, b, ` ${b.value}`)));
     }
     if (o.choices) {
-      const none = o.required ? "choose…" : "not set";
+      const def = o.kind === "switch" ? o.choices[o.default === false ? 1 : 0] : shown(o.default);
+      const some = hasDefault(o) || (o.kind === "switch" && o.default === false);
+      const none = o.required ? "choose…" : some ? `default (${def})` : "not set";
       const sel = el("select", { id }, el("option", { value: "", textContent: none }),
         ...o.choices.map((c) => el("option", { value: c, textContent: c })));
       sel.value = v || "";
@@ -97,10 +102,9 @@ export function renderForm(root, options, values, changed) {
     const hints = [];
     if (o.count) hints.push(`${o.count} values, separated by spaces`);
     else if (o.multiple && !o.choices) hints.push("one or more, separated by spaces");
-    if (hasDefault(o) && o.kind !== "flag") {
-      hints.push(`default: ${o.kind === "switch" ? o.choices[0] : shown(o.default)}`);
-    } else if (o.kind === "switch" && o.default === false) {
-      hints.push(`default: ${o.choices[1]}`);
+    // (a select names its default itself)
+    if (hasDefault(o) && o.kind !== "flag" && (o.multiple || !o.choices)) {
+      hints.push(`default: ${shown(o.default)}`);
     }
     const name = el("label", { htmlFor: `opt${o.flag}` }, el("code", { textContent: o.flag }));
     if (o.required) name.append(el("b", { className: "required", textContent: " required" }));
@@ -109,7 +113,7 @@ export function renderForm(root, options, values, changed) {
     if (o.kind === "flag") name.prepend(c, " ");
     r.append(name);
     if (o.kind !== "flag") r.append(c);
-    const help = [o.help, hints.join("; ")].filter(Boolean);
+    const help = [helpText(o), hints.join("; ")].filter(Boolean);
     if (help.length) r.append(el("div", { className: "hint", textContent: help.join(" · ") }));
     r.dataset.text = `${o.flags.join(" ")} ${o.help || ""} ${o.group || ""}`.toLowerCase();
     counters.push(() => r.classList.toggle("set", set(o)));

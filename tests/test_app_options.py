@@ -11,7 +11,7 @@ from fake_adapter import FakeAdapter
 from browserlink.adapter import RequestError
 from browserlink.adapters import containers
 from browserlink.adapters.app_options import AppOptions, missing_required
-from browserlink.adapters.snakemake import SnakemakeAdapter
+from browserlink.adapters.snakemake import SnakemakeAdapter, printed_plan
 
 APP = """
 import argparse
@@ -90,6 +90,17 @@ def test_old_snakemake_has_no_logger(tmp_path):
     for v, has in (("7.32.4", False), ("9.5.1", True), ("10.0", True), (None, True)):
         o.data["snakemake"] = v
         assert o.has_logger() is has
+
+
+def test_printed_plan():
+    table = "Building DAG of jobs...\nJob stats:\njob      count{0}\n-----  -----{0}\n"
+    table += "all          1{1}\nsub_1        3{1}\ntotal        4{1}\n\nrule all:\n"
+    want = {"jobs": {"all": 1, "sub_1": 3}, "total": 4}
+    assert printed_plan(table.format("", "")) == want
+    threads = table.format("    min threads    max threads", "     1     1")
+    assert printed_plan(threads + threads) == want  # printed again at the end
+    assert printed_plan("Nothing to be done.") == {"jobs": {}, "total": 0}
+    assert printed_plan("something else") is None
 
 
 def test_no_options_by_default():

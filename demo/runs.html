@@ -75,10 +75,20 @@
     own computer or cluster, through <b>browserlink</b>: a small helper you start
     yourself. The page talks to it on 127.0.0.1; your data never leaves your machine.</p>
   <ol>
-    <li>Install it next to the app (Python 3.10+):
-      <pre>pip install "browserlink[snakemake]"</pre></li>
-    <li>Start it with the app's command:
-      <pre>browserlink serve --adapter snakemake --app spimquant</pre></li>
+    <li>Install it, once (Python 3.10+):
+      <pre>uv tool install "browserlink[snakemake]"</pre>
+      or <code>pipx install</code>. It doesn't go in the app's environment or container.</li>
+    <li>Start it with the command you run the app with, up to the input folder.
+      <br>An installed app:
+      <pre>browserlink serve --adapter snakemake --app spimquant</pre>
+      With pixi, from a checkout of the app:
+      <pre>browserlink serve --adapter snakemake \
+    --app "pixi run --manifest-path /path/to/hippunfold/pyproject.toml hippunfold"</pre>
+      In an Apptainer image (leave out the last word if the image runs the app itself):
+      <pre>browserlink serve --adapter snakemake \
+    --app "apptainer run -e /path/to/hippunfold_v2.2.0.sif hippunfold"</pre>
+      <a href="https://github.com/khanlab/browserlink/blob/main/docs/snakebids-apps.md">More
+      on pixi and Apptainer</a></li>
     <li>Open the link it prints. Your browser asks once to allow access to apps on
       this device: allow it.</li>
   </ol>
