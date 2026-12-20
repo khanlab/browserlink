@@ -26,6 +26,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -36,12 +37,15 @@ from pathlib import Path
 from .. import paths as paths_mod
 from ..adapter import Adapter, RequestError
 from ..config import state_dir
+from . import containers
+from .app_options import AppOptions, missing_required
 
 PLUGIN_MODULE = "snakemake_logger_plugin_browserlink"
 LOGGER = "browserlink"
 REQUEST_KEYS = {"input", "output", "analysis_level", "args"}
 CHECK_KEYS = REQUEST_KEYS | {"dry_run"}
 DRY_RUN_TIMEOUT_S = 300
+_LEVEL_RE = re.compile(r"^\w[\w-]*$")
 
 
 def _as_argv(v, what: str, source: str) -> list[str]:
@@ -100,7 +104,8 @@ class SnakemakeAdapter(Adapter):
         "app": None,
         # arguments every run gets after INPUT OUTPUT LEVEL
         "app_args": ["--cores", "all"],
-        "analysis_levels": ["participant", "group"],
+        # the levels runs may ask for; null: those the app has
+        "analysis_levels": None,
     }
 
     @staticmethod
@@ -126,6 +131,7 @@ class SnakemakeAdapter(Adapter):
         super().__init__(cfg)
         self._version = None
         self._plugin_dir = None
+        self._options = AppOptions(self._launch)
         self._lock = threading.Lock()
 
     # ---- settings ------------------------------------------------------------------
@@ -139,7 +145,7 @@ class SnakemakeAdapter(Adapter):
             d["app_args"] = _as_argv(d["app_args"] or [], "app_args", source)
         if "analysis_levels" in d:
             lv = d["analysis_levels"]
-            if not (
+            if lv is not None and not (
                 isinstance(lv, list) and lv and all(isinstance(x, str) for x in lv)
             ):
                 raise ValueError(f"{source}: analysis_levels must be a list of names")
@@ -152,11 +158,12 @@ class SnakemakeAdapter(Adapter):
             raise ValueError(
                 "no app to run: give --app (e.g. --app spimquant) or app: in serve.yaml"
             )
+        app = containers.normalize(app)
         exe = shutil.which(app[0])
         if exe is None:
             raise ValueError(f"app {app[0]!r} not found (is its environment active?)")
         self.app = [exe, *app[1:]]
-        self.name = Path(app[-1]).name if len(app) > 1 else Path(app[0]).name
+        self.name = containers.app_name(app)
         self.serve_command = f"browserlink serve --adapter snakemake --app {app[-1]}"
         self.app_dir = "browserlink"
         self._plugin_dir = plugin_dir(
@@ -175,6 +182,32 @@ class SnakemakeAdapter(Adapter):
             f"{' '.join(cfg.get('app_args') or [])} [args]",
             plugin,
         ]
+
+    # ---- the app's own options ----------------------------------------------------
+
+    def _launch(self, pythonpath: Path, env: dict, folder: Path):
+        """For AppOptions: the app's command and environment."""
+        e = self._python_env(dict(os.environ), pythonpath)
+        if containers.is_container(self.app):
+            containers.set_env(self.app, e, env)
+        return containers.bind(self.app, [folder]), {**e, **env}
+
+    def warm_up(self) -> None:
+        self._options.start()
+
+    def options(self) -> dict:
+        o = self._options
+        o.start()
+        return {
+            "state": o.state,
+            "error": o.error,
+            "options": o.get("options") or [],
+            "analysis_levels": self.cfg.get("analysis_levels")
+            or o.get("analysis_levels")
+            or ["participant", "group"],
+            "snakemake": o.get("snakemake"),
+            "progress": self._plugin_dir is not None and o.has_logger(),
+        }
 
     # ---- versions -------------------------------------------------------------------
 
@@ -202,7 +235,7 @@ class SnakemakeAdapter(Adapter):
         }
 
     def features(self, gpus: list) -> list[str]:
-        return ["check", "files", "runs", "queue", "snakemake"]
+        return ["check", "files", "runs", "queue", "snakemake", "options"]
 
     # ---- folders ---------------------------------------------------------------
 
@@ -231,13 +264,16 @@ class SnakemakeAdapter(Adapter):
         if not req.get("output"):
             raise RequestError(422, "missing", "output is required", "output")
         output = paths_mod.resolve(req["output"], roots, "output")
-        levels = self.cfg.get("analysis_levels") or ["participant"]
-        level = req.get("analysis_level") or levels[0]
-        if level not in levels:
+        levels = self.cfg.get("analysis_levels") or self._options.get("analysis_levels")
+        level = req.get("analysis_level") or (levels or ["participant"])[0]
+        # until the app's levels are known, any name: the app checks it itself
+        if level not in levels if levels else not _LEVEL_RE.match(str(level)):
             raise RequestError(
                 422,
                 "bad_value",
-                f"analysis_level must be one of {levels}",
+                f"analysis_level must be one of {levels}"
+                if levels
+                else "analysis_level must be a name",
                 "analysis_level",
             )
         args = req.get("args") or []
@@ -267,17 +303,51 @@ class SnakemakeAdapter(Adapter):
             )
         if os.path.isfile(f["output"]):
             problems.append({"level": "error", "text": "the output is a file"})
+        missing = missing_required(
+            self._options.get("options") or [],
+            [*(self.cfg.get("app_args") or []), *f["args"]],
+        )
+        if missing:
+            problems.append(
+                {
+                    "level": "error",
+                    "text": f"the app needs {', '.join(missing)}",
+                    "field": "args",
+                }
+            )
+        bad = containers.bad_path(self.app, [f["input"], f["output"]])
+        if bad:
+            problems.append(
+                {
+                    "level": "error",
+                    "text": f"apptainer can't bind {bad} (it has : or ,)",
+                }
+            )
+        if not self._options.has_logger():
+            problems.append(
+                {
+                    "level": "warning",
+                    "text": f"the app has Snakemake {self._options.get('snakemake')}: "
+                    "runs show no progress (that needs Snakemake 9)",
+                }
+            )
         return problems
 
-    def _argv(self, f: dict, extra: list[str]) -> list[str]:
-        return [
-            *self.app,
+    def _argv(self, f: dict, events_file, extra: list[str] | None = None):
+        """``(app, arguments)`` of a run; a container's app gets its folders bound."""
+        folders = [f["input"], f["output"], Path(events_file).parent]
+        if self._plugin_dir is not None:
+            folders.append(self._plugin_dir)
+        app_args = self.cfg.get("app_args") or []
+        app = containers.bind(self.app, folders, [*app_args, *f["args"]])
+        return app, [
             f["input"],
             f["output"],
             f["analysis_level"],
-            *(self.cfg.get("app_args") or []),
+            *app_args,
             *f["args"],
-            *extra,
+            *(extra or []),
+            *self._logger_args(events_file),
         ]
 
     def check(self, req: dict, roots) -> tuple[dict, list[str]]:
@@ -295,10 +365,10 @@ class SnakemakeAdapter(Adapter):
     def _dry_run(self, f: dict) -> tuple[dict | None, list[dict]]:
         with tempfile.TemporaryDirectory(prefix="browserlink-dry-") as tmp:
             events = Path(tmp) / "events.ndjson"
-            argv = self._argv(f, ["-n", *self._logger_args(events)])
+            app, args = self._argv(f, events, ["-n"])
             try:
                 p = subprocess.run(
-                    argv,
+                    [*app, *args],
                     capture_output=True,
                     text=True,
                     timeout=DRY_RUN_TIMEOUT_S,
@@ -328,7 +398,7 @@ class SnakemakeAdapter(Adapter):
                         "text": "the dry run failed: " + " / ".join(tail),
                     }
                 ]
-            if plan is None:
+            if plan is None and self._logger_args(events):
                 plan = {"jobs": {}, "total": 0}
             return plan, []
 
@@ -341,7 +411,7 @@ class SnakemakeAdapter(Adapter):
                 422,
                 "check_failed",
                 "; ".join(p["text"] for p in errors),
-                "output",
+                errors[0].get("field", "output"),
                 problems=problems,
             )
         return {
@@ -353,18 +423,25 @@ class SnakemakeAdapter(Adapter):
         }
 
     def _logger_args(self, events_file) -> list[str]:
+        if self._plugin_dir is None or not self._options.has_logger():
+            return []  # no progress, but the run works
         return ["--logger", LOGGER, "--logger-browserlink-file", str(events_file)]
 
     def command(self, prepared: dict, events_file: Path):
-        argv = self._argv(prepared["fields"], self._logger_args(events_file))
-        display = [self.name, *argv[len(self.app) :]]
-        return argv, display
+        app, args = self._argv(prepared["fields"], events_file)
+        return [*app, *args], [self.name, *args]
+
+    def _python_env(self, env: dict, folder: Path) -> dict:
+        """``folder`` first on the app's PYTHONPATH."""
+        if containers.is_container(self.app):
+            containers.set_env(self.app, env, {"PYTHONPATH": str(folder)})
+            return env
+        old = env.get("PYTHONPATH")
+        env["PYTHONPATH"] = f"{folder}{os.pathsep}{old}" if old else str(folder)
+        return env
 
     def run_env(self, env: dict) -> dict:
         env = super().run_env(env)
         if self._plugin_dir is not None:
-            old = env.get("PYTHONPATH")
-            env["PYTHONPATH"] = (
-                f"{self._plugin_dir}{os.pathsep}{old}" if old else str(self._plugin_dir)
-            )
+            env = self._python_env(env, self._plugin_dir)
         return env

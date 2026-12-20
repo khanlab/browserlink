@@ -398,6 +398,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/version": (("GET",), self._version),
             "/api/fs/roots": (("GET",), self._fs_roots),
             "/api/fs": (("GET",), self._fs),
+            "/api/options": (("GET",), self._options),
             "/api/check": (("POST",), self._check),
             "/api/runs": (("GET", "POST"), self._runs),
             "/api/queue": (("GET", "POST"), self._queue),
@@ -493,6 +494,9 @@ class Handler(BaseHTTPRequestHandler):
             ):
                 listing["parent"] = None
         self._send_json(listing)
+
+    def _options(self, query) -> None:
+        self._send_json(self.server.adapter.options())
 
     def _check(self, query) -> None:
         req = self._body()
