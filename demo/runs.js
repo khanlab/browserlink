@@ -4,12 +4,14 @@
 // through `browserlink connect`): each link opened adds one; runs are merged.
 // No build step: plain ES modules.
 
+import { optionArgs, quoteArg, renderForm, splitArgs } from "./form.js";
+
 const $ = (id) => document.getElementById(id);
 const KEY = "browserlink.helpers";
 
 // [{helper: "127.0.0.1:PORT", token}], kept in this browser (tokens change when
 // a helper restarts: open its new link to replace the old one)
-const fresh = (h) => ({ ...h, version: null, ok: null, runs: [], queue: null });
+const fresh = (h) => ({ ...h, version: null, ok: null, runs: [], queue: null, options: null });
 
 function loadHelpers() {
   let list = [];
@@ -164,15 +166,56 @@ function renderHelpers() {
   if (byAddr(cur)?.ok) sel.value = cur;
   const any = !!target();
   for (const id of ["check", "submit", "queue-start", "queue-pause"]) $(id).disabled = !any;
+  renderOptions();
 }
 
-function argList(text) {
-  const t = text.trim();
-  if (!t) return [];
-  // one per line, or split like a shell (quotes keep spaces)
-  const out = [];
-  for (const m of t.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)) out.push(m[1] ?? m[2] ?? m[3]);
-  return out;
+// ---- the app's options -------------------------------------------------------------
+
+const formValues = {}; // helper address -> {flag: value}, kept while the page is open
+let formKey = null; // what the form shows now: redrawn only when that changes
+
+function renderOptions() {
+  const h = target();
+  const o = h?.options;
+  const key = h ? `${h.helper}|${h.token}|${o?.state}` : "";
+  if (key === formKey) return;
+  formKey = key;
+  const note = $("options-note");
+  note.textContent = !o
+    ? ""
+    : o.state === "loading"
+      ? "Reading the app's options (starting the app can take a minute)…"
+      : o.state === "failed"
+        ? `${o.error}. Give the app's options as arguments below.`
+        : o.progress === false
+          ? `This helper can't follow the app's progress (Snakemake ${o.snakemake || "?"}; it needs ` +
+            "version 9 and the logger plugin): runs work, and show only their log."
+          : "";
+  const level = $("level").value;
+  const levels = o?.analysis_levels || ["participant", "group"];
+  $("level").innerHTML = levels.map((l) => `<option>${esc(l)}</option>`).join("");
+  if (levels.includes(level)) $("level").value = level;
+  if (o?.state === "ready") {
+    formValues[h.helper] ??= {};
+    renderForm($("options"), o.options, formValues[h.helper], renderArgs);
+  } else {
+    $("options").replaceChildren();
+  }
+  renderArgs();
+}
+
+// free arguments first: a list option at the end of them can't take a form value
+function allArgs() {
+  const h = target();
+  const form = h?.options?.state === "ready" ? h.options.options : [];
+  const values = formValues[h?.helper] || {};
+  return [...splitArgs($("args").value), ...form.flatMap((o) => optionArgs(o, values[o.flag]))];
+}
+
+function renderArgs() {
+  const args = allArgs();
+  $("args-preview").textContent = args.map(quoteArg).join(" ");
+  $("args-preview").hidden = !args.length;
 }
 
 function request() {
@@ -181,7 +224,7 @@ function request() {
     output: $("output").value.trim(),
     analysis_level: $("level").value,
   };
-  const args = argList($("args").value);
+  const args = allArgs();
   if (args.length) body.args = args;
   return body;
 }
@@ -330,6 +373,9 @@ function scheduleRender() {
 async function poll(h) {
   try {
     if (!h.version) h.version = await api(h, "GET", "/api/version");
+    if (h.version.features?.includes("options") && (h.options?.state ?? "loading") === "loading") {
+      h.options = await api(h, "GET", "/api/options");
+    }
     const { runs, queue } = await api(h, "GET", "/api/runs");
     h.runs = runs.map((r) => ({ ...r, helper: h.helper }));
     h.queue = queue;
@@ -358,7 +404,11 @@ async function refresh() {
 
 $("check").onclick = check;
 $("submit").onclick = submit;
-$("target").onchange = () => renderQueue(target()?.queue);
+$("target").onchange = () => {
+  renderQueue(target()?.queue);
+  renderOptions();
+};
+$("args").oninput = renderArgs;
 $("queue-start").onclick = () => api(target(), "POST", "/api/queue", { paused: false }).then(refresh);
 $("queue-pause").onclick = () => api(target(), "POST", "/api/queue", { paused: true }).then(refresh);
 // another helper's link opened in this tab only changes the hash
