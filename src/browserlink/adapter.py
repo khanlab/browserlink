@@ -106,6 +106,16 @@ class Adapter:
         """Extra fields of the listing itself in ``GET /api/fs``."""
         return {}
 
+    # ---- the tool's options --------------------------------------------------------
+
+    def warm_up(self) -> None:
+        """Called once the helper listens: start slow preparations (in a thread)."""
+
+    def options(self) -> dict:
+        """``GET /api/options``: the tool's own options, for a form. Without an
+        override the helper has none (404, and no ``options`` feature)."""
+        raise RequestError(404, "not_found", "this helper has no /api/options")
+
     # ---- requests ------------------------------------------------------------------
 
     def check(self, req: dict, roots) -> tuple[dict, list[str]]:

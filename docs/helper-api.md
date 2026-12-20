@@ -181,7 +181,7 @@ so a page can hide what a helper doesn't offer.
   "adapter": {"name": "spimquant", "version": "0.6.0"},
   "app": "spimquant", "app_command": ["…/spimquant"], "logger_plugin": true,
   "latest_version": null,
-  "features": ["check", "files", "runs", "queue", "snakemake"],
+  "features": ["check", "files", "runs", "queue", "snakemake", "options"],
   "executor": "slurm",
   "platform": {"os": "Linux", "release": "6.8.0", "machine": "x86_64", "python": "3.12.3"},
   "cpus": 12,
@@ -201,6 +201,36 @@ so a page can hide what a helper doesn't offer.
   without an updater.
 - `gpus` comes from `nvidia-smi`.
 - `executor` is `local` or `slurm`.
+
+### `GET /api/options`
+
+The options of the app, for building a form (feature `options`; other adapters answer
+`404`). The snakemake adapter reads them from the app's argparse parser when the helper
+starts, which can take a minute: poll while `state` is `loading`.
+
+```json
+{
+  "state": "ready", "error": null,
+  "analysis_levels": ["participant", "group"],
+  "snakemake": "9.24.0", "progress": true,
+  "options": [
+    {"flag": "--modality", "flags": ["--modality"], "name": "modality",
+     "group": "options", "help": "Type of image…", "kind": "choice",
+     "choices": ["T1w", "T2w"], "multiple": false, "repeat": false, "count": null,
+     "default": null, "required": true}
+  ]
+}
+```
+
+- `state`: `loading`, `ready`, or `failed` with the reason in `error`. Runs still work
+  when it failed, without the form.
+- `progress`: whether runs report their progress. It is `false` without the logger
+  plugin, and for an app with Snakemake 8 or older.
+- `flag` is the one to use; `flags` has all spellings.
+- `kind`: `flag` (no value), `switch` (`choices` has the two flags, on and off),
+  `choice`, `int`, `float` or `text`.
+- `multiple`: takes several values, after one flag (`--x a b`) or, with `repeat`, with
+  the flag repeated (`--x a --x b`). `count` is their number, if it is fixed.
 
 ### `GET /api/fs/roots`
 
@@ -409,8 +439,12 @@ Settings (flags or serve.yaml):
 - `app`: the command, e.g. `spimquant`, or
   `pixi run --manifest-path /path/hippunfold/pyproject.toml hippunfold`.
 - `app_args`: arguments for every run. The default is `["--cores", "all"]`.
-- `analysis_levels`: the levels a run may ask for. The default is
-  `["participant"]`.
+- `analysis_levels`: the levels a run may ask for. The default is the levels the
+  app has.
+
+For apps run with pixi or Apptainer, see [snakebids-apps.md](snakebids-apps.md). For a
+container, the helper adds `--bind` for the input and output folders, for existing
+paths in the arguments and for its own event file.
 
 The printed link opens the demo page at
 <https://www.khanlab.ca/browserlink/runs.html> (`demo/` in this repository,
@@ -430,10 +464,10 @@ Run request:
 - `args` is a list of strings passed to the app. `--logger` is refused, because
   the helper sets it.
 - A missing `dataset_description.json` is a warning; an output that is a file is
-  an error.
+  an error. So is a missing required option of the app.
 
 The logger plugin is installed with the helper (`pip install
 "browserlink[snakemake]"`), not in the app's environment. The helper copies it
 into its state folder and puts it on the run's `PYTHONPATH`, so any Snakemake 9
-app can use it without changes. Without the plugin, runs still work but show no
-progress.
+app can use it without changes. Without the plugin, or with an app on
+Snakemake 8 or older, the helper leaves out `--logger`: runs work but show no progress.

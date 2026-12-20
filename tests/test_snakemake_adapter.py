@@ -108,7 +108,7 @@ def test_check_dry_run(smk_helper, bids, tmp_path):
     [
         ({"args": ["--logger", "x"]}, "args"),
         ({"args": "--cores 2"}, "args"),
-        ({"analysis_level": "dataset"}, "analysis_level"),
+        ({"analysis_level": "--dataset"}, "analysis_level"),
         ({"bogus": 1}, "bogus"),
     ],
 )
@@ -117,6 +117,40 @@ def test_bad_requests(smk_helper, bids, tmp_path, extra, field):
     body = {"input": str(bids), "output": str(tmp_path / "out"), **extra}
     r, raw = post_run(srv, body)
     assert r.status == 422 and as_json(raw)["field"] == field
+
+
+def test_options_form(smk_helper, bids, tmp_path):
+    srv = smk_helper()
+    first = get(srv, "/api/options")
+    assert first["state"] in ("loading", "ready")
+    assert first["analysis_levels"]
+    srv.adapter._options.wait(60)
+    o = get(srv, "/api/options")
+    assert o["state"] == "ready", o["error"]
+    assert o["analysis_levels"] == ["participant", "group", "qc"]
+    assert o["snakemake"].split(".")[0] == "9" and o["progress"] is True
+    assert {x["name"] for x in o["options"]} == {
+        "participant_label", "smooth", "smooth_fwhm", "kernel", "hemi"
+    }  # fmt: skip
+    # now the app's own levels are checked
+    body = {"input": str(bids), "output": str(tmp_path / "out")}
+    r, raw = post_run(srv, {**body, "analysis_level": "dataset"})
+    assert r.status == 422 and as_json(raw)["field"] == "analysis_level"
+    # the app's option and Snakemake's
+    args = ["--participant-label", "01", "03", "--until", "subject"]
+    run = as_json(post_run(srv, {**body, "args": args})[1])
+    v = wait_state(srv, run["id"], ("done", "failed"))
+    assert v["state"] == "done", v
+    made = sorted(p.parent.name for p in (tmp_path / "out").glob("*/result.txt"))
+    assert made == ["sub-01", "sub-03"]
+
+
+def test_run_without_the_plugin(smk_helper, bids, tmp_path):
+    srv = smk_helper()
+    srv.adapter._plugin_dir = None
+    run = as_json(post_run(srv, {"input": str(bids), "output": str(tmp_path / "o")})[1])
+    assert "--logger" not in run["command"]
+    assert wait_state(srv, run["id"], ("done", "failed"))["state"] == "done"
 
 
 def test_run_done(smk_helper, bids, tmp_path):

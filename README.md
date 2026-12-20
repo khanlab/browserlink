@@ -5,12 +5,24 @@ A local helper that lets a web page browse folders, read files and run a tool on
 Try it with a Snakemake or snakebids app:
 
 ```bash
-pip install "browserlink[snakemake]"
+uv tool install "browserlink[snakemake]"     # or pipx install
 browserlink serve --adapter snakemake --app spimquant
 ```
 
 and open the link it prints. It goes to the runs page at
 <https://www.khanlab.ca/browserlink/runs.html>.
+
+The app needs no changes: the page's form is built from the app's own arguments. Apps
+that run with pixi or Apptainer work too:
+
+```bash
+browserlink serve --adapter snakemake \
+    --app "pixi run --manifest-path /path/to/hippunfold/pyproject.toml hippunfold"
+browserlink serve --adapter snakemake \
+    --app "apptainer run -e /path/to/hippunfold_v2.2.0.sif hippunfold"
+```
+
+See [docs/snakebids-apps.md](docs/snakebids-apps.md).
 
 Work in progress; see docs/helper-api.md, and docs/scaling-out.md for helpers on
 another machine (ssh tunnel to a Unix socket) and runs on slurm.

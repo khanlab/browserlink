@@ -100,6 +100,7 @@ def run(
     except OSError as e:
         sys.stderr.write(f"{name}: {e}\n")
         return 1
+    adapter.warm_up()
     roots = cfg["roots"]
     counts = srv.runs.load()
     conn_file = None

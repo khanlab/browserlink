@@ -38,12 +38,39 @@ ok(true, "connected: " + (await page.textContent("#status")));
 ok(!page.url().includes("token="), "token removed from the address");
 ok(!(await page.isVisible("#help")), "connected: the help is hidden");
 
+await page.waitForSelector("#options .opt", { timeout: 60000 });
+const levels = await page.$$eval("#level option", (os) => os.map((o) => o.value));
+ok(levels.join() === "participant,group,qc", "the app's analysis levels: " + levels.join());
+ok(await page.isVisible('[id="opt--participant-label"]'), "participants shown first");
+ok(!(await page.isVisible('[id="opt--smooth-fwhm"]')), "other options folded");
+ok(!(await page.isVisible("#args-preview")), "nothing set: no arguments");
+await page.fill("#opt-filter", "fwhm");
+ok(await page.isVisible('[id="opt--smooth-fwhm"]'), "found with the filter");
+ok(!(await page.isVisible('[id="opt--kernel"]')), "others filtered out");
+await page.fill('[id="opt--smooth-fwhm"]', "-2.5");
+await page.fill("#opt-filter", "");
+await page.click("#options summary:has-text('SMOOTHING')");
+await page.check('[id="opt--smooth"]');
+await page.selectOption('[id="opt--kernel"]', "box");
+await page.check('[id="opt--hemi"] input[value=R]');
+await page.fill('[id="opt--participant-label"]', "01 03");
+await page.fill("#args", "--jobname 'a {jobid}'");
+const preview = await page.textContent("#args-preview");
+ok(
+  preview === "--jobname 'a {jobid}' --participant-label 01 03 --smooth --smooth-fwhm=-2.5 --kernel box --hemi R",
+  "arguments: " + preview,
+);
+ok((await page.textContent("#options .count")) === " 4 set", "options set are counted");
+await page.waitForTimeout(2500); // a poll keeps what was filled in
+ok((await page.textContent("#args-preview")) === preview, "kept after a refresh");
+await page.screenshot({ path: `${shots}/demo-form.png`, fullPage: true });
+
 await page.fill("#input", bids);
 await page.fill("#output", out);
 await page.click("#check");
 await page.waitForFunction(() => document.querySelector("#plan table"), null, { timeout: 120000 });
 const plan = await page.textContent("#plan");
-ok(plan.includes("5 jobs to run") && plan.includes("subject"), "dry run plan shown");
+ok(plan.includes("4 jobs to run") && plan.includes("subject"), "dry run plan shown");
 
 await page.click("#submit");
 await page.waitForFunction(() => /Queued/.test(document.querySelector("#form-msg").textContent));
@@ -57,7 +84,7 @@ await page.waitForFunction(
 ok(true, "run done");
 await page.waitForFunction(() => /summary/.test(document.querySelector("#detail").textContent));
 const detail = await page.textContent("#detail");
-ok(/subject\s*3\/3/.test(detail), "rule table: subject 3/3");
+ok(/subject\s*2\/2/.test(detail), "rule table: subject 2/2 (the chosen participants)");
 ok(/summary\s*1\/1/.test(detail), "rule table: summary 1/1");
 await page.screenshot({ path: `${shots}/demo-done.png`, fullPage: true });
 

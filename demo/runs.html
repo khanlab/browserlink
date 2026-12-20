@@ -41,6 +41,18 @@
   pre { background: #f1f3f6; padding: .6em; border-radius: 4px; max-height: 22em; overflow: auto;
         white-space: pre-wrap; font-size: 12px; margin: .4em 0 0; }
   .muted { color: var(--muted); }
+  [hidden] { display: none !important; }
+  h3 { font-size: 1em; margin: 1em 0 .4em; }
+  input[type=checkbox] { width: auto; }
+  .opt { padding: .25em 0 .35em .6em; border-left: 3px solid transparent; }
+  .opt.set { border-color: var(--accent); }
+  .opt label { margin: 0 0 .15em; color: var(--fg); overflow-wrap: anywhere; }
+  .opt .choices { display: flex; flex-wrap: wrap; gap: 0 1em; }
+  .hint { color: var(--muted); font-size: 12px; margin-top: .15em; }
+  .required { color: var(--bad); font-weight: 600; font-size: 12px; }
+  details { border-top: 1px solid var(--line); padding: .35em 0; }
+  summary { cursor: pointer; } .count { color: var(--accent); font-weight: 600; }
+  #opt-filter { margin: .3em 0; }
   #queue { margin-left: auto; }
   #help { margin: 1em 1.2em 0; }
   #help code { background: #f1f3f6; padding: .1em .3em; border-radius: 3px; }
@@ -63,10 +75,20 @@
     own computer or cluster, through <b>browserlink</b>: a small helper you start
     yourself. The page talks to it on 127.0.0.1; your data never leaves your machine.</p>
   <ol>
-    <li>Install it next to the app (Python 3.10+):
-      <pre>pip install "browserlink[snakemake]"</pre></li>
-    <li>Start it with the app's command:
-      <pre>browserlink serve --adapter snakemake --app spimquant</pre></li>
+    <li>Install it, once (Python 3.10+):
+      <pre>uv tool install "browserlink[snakemake]"</pre>
+      or <code>pipx install</code>. It doesn't go in the app's environment or container.</li>
+    <li>Start it with the command you run the app with, up to the input folder.
+      <br>An installed app:
+      <pre>browserlink serve --adapter snakemake --app spimquant</pre>
+      With pixi, from a checkout of the app:
+      <pre>browserlink serve --adapter snakemake \
+    --app "pixi run --manifest-path /path/to/hippunfold/pyproject.toml hippunfold"</pre>
+      In an Apptainer image (leave out the last word if the image runs the app itself):
+      <pre>browserlink serve --adapter snakemake \
+    --app "apptainer run -e /path/to/hippunfold_v2.2.0.sif hippunfold"</pre>
+      <a href="https://github.com/khanlab/browserlink/blob/main/docs/snakebids-apps.md">More
+      on pixi and Apptainer</a></li>
     <li>Open the link it prints. Your browser asks once to allow access to apps on
       this device: allow it.</li>
   </ol>
@@ -89,8 +111,12 @@
     <input id="output" placeholder="/data/derivatives/app" autocomplete="off">
     <label for="level">Analysis level</label>
     <select id="level"><option>participant</option><option>group</option></select>
-    <label for="args">Arguments (one per line, or as on a command line)</label>
-    <textarea id="args" placeholder="--participant-label 01"></textarea>
+    <h3>Options</h3>
+    <div id="options-note" class="muted"></div>
+    <div id="options"></div>
+    <label for="args">Other arguments, also Snakemake's (as on a command line)</label>
+    <textarea id="args" placeholder="--cores 8 --keep-going"></textarea>
+    <pre id="args-preview" title="The arguments this run gets" hidden></pre>
     <div>
       <button id="check" class="secondary" disabled>Check (dry run)</button>
       <button id="submit" disabled>Add to queue</button>
