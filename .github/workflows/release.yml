@@ -10,6 +10,9 @@
 #        snakemake-logger-plugin-browserlink -> "pypi-plugin" (first:
 #          browserlink[snakemake] depends on it)
 #        browserlink                         -> "pypi"
+#   4. builds the TypeScript client (packages/client) with the same version and
+#      uploads it to npm as "browserlink", also with trusted publishing
+#      (environment "npm").
 # The release notes are left as written. Pull requests that change the
 # packaging only build (no release, no upload).
 name: release
@@ -20,6 +23,7 @@ on:
     paths:
       - "pyproject.toml"
       - "plugins/snakemake-logger-plugin-browserlink/pyproject.toml"
+      - "packages/client/**"
       - ".github/workflows/release.yml"
 
 permissions:
@@ -104,8 +108,60 @@ jobs:
           name: dist-plugin
           path: dist/plugin
 
+  dist-npm:
+    needs: version
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/client
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.tag || github.sha }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Version from the tag
+        if: needs.version.outputs.release == 'true'
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          # npm wants 0.3.0-rc.1 for Python's 0.3.0rc1
+          v="$(sed -E 's/^([0-9]+\.[0-9]+\.[0-9]+)(a|b|rc)([0-9]+)$/\1-\2.\3/' <<< "$VERSION")"
+          npm version --no-git-tag-version "$v"
+
+      - name: Build and pack
+        run: |
+          npm ci
+          npm run build
+          mkdir -p "$RUNNER_TEMP/npm"
+          npm pack --pack-destination "$RUNNER_TEMP/npm"
+
+      - name: Check that it installs, with types
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir check && cd check
+          npm init -y > /dev/null
+          npm pkg set type=module
+          npm i ../npm/browserlink-*.tgz typescript
+          cat > check.ts <<'EOF'
+          import { Helpers } from "browserlink";
+          import { renderForm } from "browserlink/ui";
+          console.log(typeof Helpers, typeof renderForm);
+          EOF
+          npx tsc --module nodenext --target es2022 --lib es2022,dom,dom.iterable --strict check.ts
+          test "$(node check.js)" = "function function"
+          test -f node_modules/browserlink/dist/ui.css
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-npm
+          path: ${{ runner.temp }}/npm
+
   attach:
-    needs: [version, test, dist]
+    needs: [version, test, dist, dist-npm]
     if: needs.version.outputs.release == 'true'
     runs-on: ubuntu-latest
     permissions:
@@ -152,3 +208,28 @@ jobs:
           name: dist-core
           path: dist
       - uses: pypa/gh-action-pypi-publish@release/v1
+
+  npm:
+    needs: [version, test, dist-npm]
+    if: needs.version.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/browserlink
+    permissions:
+      id-token: write # trusted publishing; no npm token
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24" # trusted publishing needs npm 11.5.1 or newer
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist-npm
+          path: dist
+      - name: Publish
+        run: |
+          f="$(ls dist/browserlink-*.tgz)"
+          # a pre-release must not become what `npm install browserlink` gets
+          case "$(basename "$f")" in browserlink-*-*.tgz) tag=next ;; *) tag=latest ;; esac
+          npm publish "./$f" --access public --tag "$tag"

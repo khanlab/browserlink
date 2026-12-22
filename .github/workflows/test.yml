@@ -1,3 +1,6 @@
+# macOS runs weekly and by hand (Actions -> test -> Run workflow), not on pull
+# requests, pushes or releases: GitHub's macOS runners can be out of capacity, and
+# a job that gets none is cancelled after 15 minutes and would block a release.
 name: test
 
 on:
@@ -5,6 +8,9 @@ on:
     branches: [main]
   pull_request:
   workflow_call:
+  schedule:
+    - cron: "23 5 * * 1" # Mondays
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -27,7 +33,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # macOS: weekly and manual runs only (see the top of this file). When
+        # release.yml calls this workflow, the event is "release".
+        os: ${{ fromJSON(contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event_name) && '["ubuntu-latest", "macos-latest", "windows-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
         python: ["3.10", "3.13"]
     steps:
       - uses: actions/checkout@v4
@@ -49,6 +57,24 @@ jobs:
       - run: pytest -q plugins/snakemake-logger-plugin-browserlink/tests
       - run: pytest -q tests/test_snakemake_adapter.py
 
+  client:
+    # the TypeScript client (packages/client, npm browserlink)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: packages/client/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
   demo-e2e:
     # the demo page against two helpers (one on a Unix socket through
     # `browserlink connect`), in headless Chromium
@@ -62,6 +88,8 @@ jobs:
         with:
           node-version: "22"
       - run: pip install -e . -e plugins/snakemake-logger-plugin-browserlink snakemake
+      - run: npm ci && npm run demo # the client, copied into the page
+        working-directory: packages/client
       - run: |
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
           npm init -y >/dev/null

@@ -32,6 +32,14 @@ await page.goto(new URL("./", link).href);
 await page.waitForURL(/runs\.html$/);
 ok(await page.isVisible("#help"), "no helper: the page says how to start one");
 
+// a link to another computer is ignored: no request, and not kept
+const asked = [];
+page.on("request", (r) => r.url().includes("evil.example") && asked.push(r.url()));
+await page.goto(new URL("runs.html", link).href + "#helper=evil.example:80&token=x");
+await page.waitForFunction(() => /not on this computer/.test(document.querySelector("#status").textContent));
+ok(!page.url().includes("token="), "bad link: token removed from the address");
+ok((await page.locator(".pill").count()) === 0 && !asked.length, "bad link: ignored");
+
 await page.goto(link);
 await page.waitForSelector("#status .pill.ok", { timeout: 20000 });
 ok(true, "connected: " + (await page.textContent("#status")));
@@ -129,6 +137,17 @@ await page.fill("#args", "--logger x");
 await page.click("#submit");
 await page.waitForFunction(() => /logger/.test(document.querySelector("#form-msg").textContent));
 ok((await page.getAttribute("#form-msg", "class")).includes("bad"), "refused: --logger");
+
+// an old link of a restarted helper: what to do
+ok(!(await page.isVisible("#problem")), "no problem shown so far");
+const helper = new URL(link.replace("#", "?")).searchParams.get("helper");
+await page.goto(new URL("runs.html", link).href + `#helper=${helper}&token=old`);
+await page.waitForFunction(() => /restarted/.test(document.querySelector("#problem").textContent));
+ok(await page.isVisible("#problem"), "old token: " + (await page.textContent("#problem")));
+await page.screenshot({ path: `${shots}/demo-problem.png`, fullPage: true });
+await page.goto(link);
+await page.waitForSelector("#status .pill.ok", { timeout: 20000 });
+ok(!(await page.isVisible("#problem")), "its new link replaces it");
 
 ok(errors.length === 0, "no page errors" + (errors.length ? ": " + errors.join("; ") : ""));
 await browser.close();

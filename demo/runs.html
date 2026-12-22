@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>browserlink: runs</title>
+<link rel="stylesheet" href="browserlink/ui.css">
 <style>
   :root { --fg: #1d2430; --muted: #5b6575; --line: #d9dee6; --accent: #2f6fde;
           --ok: #1f8a4c; --bad: #c0392b; --warn: #b7791f; --bg: #f7f8fa; }
@@ -43,18 +44,10 @@
   .muted { color: var(--muted); }
   [hidden] { display: none !important; }
   h3 { font-size: 1em; margin: 1em 0 .4em; }
-  input[type=checkbox] { width: auto; }
-  .opt { padding: .25em 0 .35em .6em; border-left: 3px solid transparent; }
-  .opt.set { border-color: var(--accent); }
-  .opt label { margin: 0 0 .15em; color: var(--fg); overflow-wrap: anywhere; }
-  .opt .choices { display: flex; flex-wrap: wrap; gap: 0 1em; }
-  .hint { color: var(--muted); font-size: 12px; margin-top: .15em; }
-  .required { color: var(--bad); font-weight: 600; font-size: 12px; }
-  details { border-top: 1px solid var(--line); padding: .35em 0; }
-  summary { cursor: pointer; } .count { color: var(--accent); font-weight: 600; }
-  #opt-filter { margin: .3em 0; }
   #queue { margin-left: auto; }
-  #help { margin: 1em 1.2em 0; }
+  #help, #problem { margin: 1em 1.2em 0; }
+  #problem { border-color: var(--bad); }
+  .this-browser { font-weight: 600; }
   #help code { background: #f1f3f6; padding: .1em .3em; border-radius: 3px; }
   #help pre { max-height: none; }
 </style>
@@ -69,6 +62,7 @@
     <button id="queue-pause" class="secondary" disabled>Pause queue</button>
   </span>
 </header>
+<section id="problem" role="alert" hidden></section>
 <section id="help" hidden>
   <h2>Connect a helper</h2>
   <p>This page runs Snakemake and snakebids apps (e.g. SPIMquant, hippunfold) on your

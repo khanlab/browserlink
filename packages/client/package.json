@@ -1,0 +1,42 @@
+{
+  "name": "browserlink",
+  "version": "0.0.0",
+  "description": "Client for browserlink helpers: let a web page browse folders, read files and run a tool on the visitor's computer",
+  "license": "MIT",
+  "homepage": "https://github.com/khanlab/browserlink/tree/main/packages/client#readme",
+  "bugs": "https://github.com/khanlab/browserlink/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/khanlab/browserlink.git",
+    "directory": "packages/client"
+  },
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./ui": {
+      "types": "./dist/ui/index.d.ts",
+      "default": "./dist/ui/index.js"
+    },
+    "./ui.css": "./dist/ui.css"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "demo": "npm run build && node scripts/demo.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

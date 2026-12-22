@@ -1,5 +1,6 @@
 # Release notes and the next version of browserlink and
-# snakemake-logger-plugin-browserlink (released together, tags v<version>).
+# snakemake-logger-plugin-browserlink, and the npm client browserlink (released
+# together, tags v<version>).
 name-template: 'browserlink $RESOLVED_VERSION'
 tag-template: 'v$RESOLVED_VERSION'
 tag-prefix: 'v'
@@ -10,7 +11,7 @@ template: |
 
   $CHANGES
 
-  **Install:** `pip install "browserlink[snakemake]==$RESOLVED_VERSION"` (the helper and the Snakemake logger plugin)
+  **Install:** `pip install "browserlink[snakemake]==$RESOLVED_VERSION"` (the helper and the Snakemake logger plugin); for web pages, `npm install browserlink@$RESOLVED_VERSION`
 categories:
   - title: '🚀 Features'
     labels:

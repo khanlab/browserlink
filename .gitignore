@@ -8,3 +8,4 @@ runs/*/out*/
 runs/*/state/
 runs/*/bids/
 src/browserlink/_version.py
+demo/browserlink/
