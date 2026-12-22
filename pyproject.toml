@@ -36,8 +36,8 @@ raw-options = { tag_regex = "^v(?P<version>[0-9][^+]*)$", git_describe_command =
 version-file = "src/browserlink/_version.py"
 
 [tool.hatch.build.targets.sdist]
-# the plugin is its own package; runs/ holds test notes and screenshots
-exclude = ["/runs", "/plugins", "/.github"]
+# the plugin and the npm client are their own packages; runs/ holds test notes and screenshots
+exclude = ["/runs", "/plugins", "/packages", "/.github"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/browserlink"]

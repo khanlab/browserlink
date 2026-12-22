@@ -13,7 +13,9 @@ The helper serves no web pages, only this API. Without a helper, a site works as
 it would without one: drag-and-drop, commands to copy.
 
 The core (this package) has the server, security, config, folders, files, the
-run queue and events. An **adapter** has the tool-specific parts: what a check
+run queue and events. Web pages can use the
+TypeScript client in [packages/client](../packages/client) (npm `browserlink`).
+An **adapter** has the tool-specific parts: what a check
 does, which command a run is, where its QC is, and how the tool updates. An
 **executor** runs the command: a local process, or a slurm job. Adapters:
 
@@ -449,7 +451,8 @@ paths in the arguments and for its own event file.
 The printed link opens the demo page at
 <https://www.khanlab.ca/browserlink/runs.html> (`demo/` in this repository,
 published from `main`). Use `--site-url` or `site_url:` for another page, e.g.
-`http://localhost:5173/runs.html` for `python -m http.server -d demo 5173`.
+`http://localhost:5173/runs.html` for `python -m http.server -d demo 5173` (after
+`npm ci && npm run demo` in `packages/client`, which copies the client into `demo/`).
 
 A run is `APP INPUT OUTPUT LEVEL [app_args] [args] --logger browserlink
 --logger-browserlink-file EVENTS`, the snakebids command line.

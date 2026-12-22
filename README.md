@@ -33,9 +33,11 @@ another machine (ssh tunnel to a Unix socket) and runs on slurm.
 - `snakemake-logger-plugin-browserlink` (in plugins/): the Snakemake logger plugin
   the snakemake adapter gives its runs. Install both with
   `pip install "browserlink[snakemake]"`.
+- `browserlink` on npm (in [packages/client](packages/client)): the TypeScript client
+  for web pages that use a helper. The demo page (demo/) is built on it.
 
 ## Releasing
 
-Both packages are released together, with the version from a `v<version>` git
+All packages are released together, with the version from a `v<version>` git
 tag. Publishing a GitHub release (usually the draft that release-drafter keeps
-up to date) builds them and uploads them to PyPI. See [RELEASING.md](RELEASING.md).
+up to date) builds them and uploads them to PyPI and npm. See [RELEASING.md](RELEASING.md).

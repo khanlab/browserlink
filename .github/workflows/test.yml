@@ -49,6 +49,24 @@ jobs:
       - run: pytest -q plugins/snakemake-logger-plugin-browserlink/tests
       - run: pytest -q tests/test_snakemake_adapter.py
 
+  client:
+    # the TypeScript client (packages/client, npm browserlink)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: packages/client/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
   demo-e2e:
     # the demo page against two helpers (one on a Unix socket through
     # `browserlink connect`), in headless Chromium
@@ -62,6 +80,8 @@ jobs:
         with:
           node-version: "22"
       - run: pip install -e . -e plugins/snakemake-logger-plugin-browserlink snakemake
+      - run: npm ci && npm run demo # the client, copied into the page
+        working-directory: packages/client
       - run: |
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
           npm init -y >/dev/null
