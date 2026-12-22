@@ -5,7 +5,8 @@ through a fake ssh (tests/fakebin/ssh), as a helper on a cluster would be.
 
     python scripts/demo_e2e.py [--work DIR]
 
-Needs Node with Playwright (NODE_PATH to a node_modules holding playwright, or
+The client must be built into the page first: `npm ci && npm run demo` in
+packages/client. Needs Node with Playwright (NODE_PATH to a node_modules holding playwright, or
 installed here) and Chromium (CHROMIUM_PATH, or Playwright's own).
 """
 
@@ -41,6 +42,8 @@ def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--work", type=Path)
     a = p.parse_args()
+    if not (ROOT / "demo" / "browserlink" / "index.js").exists():
+        sys.exit("demo/browserlink is missing: run `npm ci && npm run demo` in packages/client")
     work = a.work or Path(tempfile.mkdtemp(prefix="browserlink-demo-"))
     work.mkdir(parents=True, exist_ok=True)
     bids = work / "bids"

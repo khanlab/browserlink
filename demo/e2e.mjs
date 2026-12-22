@@ -32,6 +32,14 @@ await page.goto(new URL("./", link).href);
 await page.waitForURL(/runs\.html$/);
 ok(await page.isVisible("#help"), "no helper: the page says how to start one");
 
+// a link to another computer is ignored: no request, and not kept
+const asked = [];
+page.on("request", (r) => r.url().includes("evil.example") && asked.push(r.url()));
+await page.goto(new URL("runs.html", link).href + "#helper=evil.example:80&token=x");
+await page.waitForFunction(() => /not on this computer/.test(document.querySelector("#status").textContent));
+ok(!page.url().includes("token="), "bad link: token removed from the address");
+ok((await page.locator(".pill").count()) === 0 && !asked.length, "bad link: ignored");
+
 await page.goto(link);
 await page.waitForSelector("#status .pill.ok", { timeout: 20000 });
 ok(true, "connected: " + (await page.textContent("#status")));
