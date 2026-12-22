@@ -138,6 +138,17 @@ await page.click("#submit");
 await page.waitForFunction(() => /logger/.test(document.querySelector("#form-msg").textContent));
 ok((await page.getAttribute("#form-msg", "class")).includes("bad"), "refused: --logger");
 
+// an old link of a restarted helper: what to do
+ok(!(await page.isVisible("#problem")), "no problem shown so far");
+const helper = new URL(link.replace("#", "?")).searchParams.get("helper");
+await page.goto(new URL("runs.html", link).href + `#helper=${helper}&token=old`);
+await page.waitForFunction(() => /restarted/.test(document.querySelector("#problem").textContent));
+ok(await page.isVisible("#problem"), "old token: " + (await page.textContent("#problem")));
+await page.screenshot({ path: `${shots}/demo-problem.png`, fullPage: true });
+await page.goto(link);
+await page.waitForSelector("#status .pill.ok", { timeout: 20000 });
+ok(!(await page.isVisible("#problem")), "its new link replaces it");
+
 ok(errors.length === 0, "no page errors" + (errors.length ? ": " + errors.join("; ") : ""));
 await browser.close();
 console.log(failed ? `${failed} check(s) failed` : "all checks passed");

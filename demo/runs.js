@@ -8,7 +8,7 @@
 import {
   appLabel, followRun, Helpers, isActive, newModel, optionArgs, quoteArg, splitArgs,
 } from "./browserlink/index.js";
-import { renderForm } from "./browserlink/ui/index.js";
+import { explain, renderForm } from "./browserlink/ui/index.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -55,6 +55,20 @@ function setHtml(el, html) {
   return true;
 }
 
+// what to do about a helper whose link was just opened (for remembered ones the
+// pill's title says it)
+let explained = null;
+function renderProblem() {
+  const h = helpers.list.findLast((x) => x.fromLink && x.status === "error");
+  const key = h && `${h.host}|${h.error.problem}|${h.error.message}`;
+  if (key === explained) return;
+  explained = key;
+  $("problem").hidden = !h;
+  $("problem").replaceChildren(
+    ...(h ? explain(h.error, h.host, h.version, { command: "browserlink serve" }) : []),
+  );
+}
+
 function renderHelpers() {
   const pills = helpers.list.map((h) => {
     const cls = { ok: "ok", error: "bad", connecting: "" }[h.status];
@@ -71,6 +85,7 @@ function renderHelpers() {
       b.onclick = () => helpers.remove(b.dataset.host);
     }
   }
+  renderProblem();
   const usable = helpers.list.filter((h) => h.status === "ok");
   $("help").hidden = usable.length > 0;
   setHtml($("target"), usable.map((h) => `<option value="${esc(h.host)}">${esc(label(h))}</option>`).join(""));
