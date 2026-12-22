@@ -28,7 +28,8 @@ publishing it builds and uploads everything. The version comes from the git tag.
    - to use another version, change both the tag (`v0.1.0`) and the title. The
      tag is created on `main` when you publish.
 2. Publish the release. The release workflow then:
-   - runs the tests on the tag;
+   - runs the tests on the tag (Linux and Windows; check that the last weekly
+     macOS run of the `test` workflow passed);
    - builds the packages from the tag, checks that their version matches it
      and that they install, and attaches them to the release;
    - uploads the plugin to PyPI, then browserlink (`browserlink[snakemake]`

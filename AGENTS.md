@@ -35,7 +35,9 @@ python scripts/demo_e2e.py                         # needs Node + Playwright, an
 
 - Test helpers in `tests/fakebin/` (fake sbatch/squeue/sacct/scancel and ssh)
   must stay executable in git (`git update-index --chmod=+x`).
-- CI runs on Linux, macOS and Windows. Socket, slurm and ssh tests are
+- CI runs on Linux and Windows, and on macOS weekly and in manual runs
+  (`gh workflow run test.yml --ref BRANCH`): do one for changes to sockets, paths
+  or processes. Socket, slurm and ssh tests are
   POSIX-only.
 
 ## Pull requests
