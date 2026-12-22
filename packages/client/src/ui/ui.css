@@ -1,0 +1,14 @@
+/* The options form (renderForm). Colours follow the page: set these variables on it. */
+.browserlink-form { --bl-accent: var(--accent, #2f6fde); --bl-line: var(--line, #d9dee6); --bl-muted: var(--muted, #5b6575); --bl-bad: var(--bad, #c0392b); }
+.browserlink-form [hidden] { display: none !important; }
+.browserlink-form input[type=checkbox] { width: auto; }
+.browserlink-form input[type=search] { margin: .3em 0; }
+.browserlink-form .opt { padding: .25em 0 .35em .6em; border-left: 3px solid transparent; }
+.browserlink-form .opt.set { border-color: var(--bl-accent); }
+.browserlink-form .opt label { margin: 0 0 .15em; color: inherit; overflow-wrap: anywhere; }
+.browserlink-form .choices { display: flex; flex-wrap: wrap; gap: 0 1em; }
+.browserlink-form .hint { color: var(--bl-muted); font-size: 12px; margin-top: .15em; }
+.browserlink-form .required { color: var(--bl-bad); font-weight: 600; font-size: 12px; }
+.browserlink-form details { border-top: 1px solid var(--bl-line); padding: .35em 0; }
+.browserlink-form summary { cursor: pointer; }
+.browserlink-form .count { color: var(--bl-accent); font-weight: 600; }
